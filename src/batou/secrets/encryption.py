@@ -5,7 +5,6 @@ import pathlib
 import subprocess
 import sys
 import tempfile
-from typing import Dict, List, Optional
 
 import pyrage
 from configupdater import ConfigUpdater
@@ -19,17 +18,17 @@ debug = False
 
 
 class EncryptedFile:
-    file_ending: Optional[str] = None
+    file_ending = None
 
-    def __init__(self, path: "pathlib.Path", writeable: bool = False):
+    def __init__(self, path, writeable=False):
         self.path = path
         self.writeable = writeable
         self.fd = None
-        self.is_new: Optional[bool] = None
-        self._decrypted: Optional[bytes] = None
+        self.is_new = None
+        self._decrypted = None
 
     @property
-    def decrypted(self) -> bytes:
+    def decrypted(self):
         if self.is_new:
             self._decrypted = b""
         if self.path.stat().st_size == 0:
@@ -42,20 +41,18 @@ class EncryptedFile:
             )
         return self._decrypted
 
-    def decrypt(self) -> bytes:
+    def decrypt(self):
         raise NotImplementedError("decrypt() not implemented")
 
     @property
-    def cleartext(self) -> str:
+    def cleartext(self):
         return self.decrypted.decode("utf-8")
 
     @property
-    def locked(self) -> bool:
+    def locked(self):
         return self.fd is not None
 
-    def write(
-        self, content: bytes, recipients: List[str], reencrypt: bool = False
-    ):
+    def write(self, content, recipients, reencrypt=False):
         if debug:
             print(
                 f"EncryptedFile({self.path}).write({content!r}, {recipients}, {reencrypt})",
@@ -65,9 +62,7 @@ class EncryptedFile:
         self._write(content, recipients, reencrypt)
         self._decrypted = content
 
-    def _write(
-        self, content: bytes, recipients: List[str], reencrypt: bool = False
-    ):
+    def _write(self, content, recipients, reencrypt=False):
         raise NotImplementedError("_write() not implemented")
 
     def __enter__(self):
@@ -159,7 +154,7 @@ class GPGEncryptedFile(EncryptedFile):
             ) from e
         return p.stdout
 
-    def _extract_recipients(self) -> Optional[List[str]]:
+    def _extract_recipients(self):
         """Extract recipient keyids from the encrypted file.
 
         Returns list of 8-char keyids, or None if extraction fails.
@@ -192,7 +187,7 @@ class GPGEncryptedFile(EncryptedFile):
         except Exception:
             return None
 
-    def _recipient_to_keyid(self, recipient: str) -> Optional[str]:
+    def _recipient_to_keyid(self, recipient):
         """Convert a recipient (email, keyid, or fingerprint) to 8-char keyid.
 
         Returns None if recipient cannot be found in keyring.
@@ -240,9 +235,7 @@ class GPGEncryptedFile(EncryptedFile):
 
         return None
 
-    def _write(
-        self, content: bytes, recipients: List[str], reencrypt: bool = False
-    ):
+    def _write(self, content, recipients, reencrypt=False):
         if not self.locked:
             raise RuntimeError("File not locked")
         if not self.writeable:
@@ -327,7 +320,7 @@ class GPGEncryptedFile(EncryptedFile):
 identities = None
 
 
-def parse_recipient(recipient: str):
+def parse_recipient(recipient):
     """Parse an age recipient string into a pyrage recipient object.
 
     Supports ssh public keys (`ssh-ed25519 ...`, `ssh-rsa ...`, ...) as
@@ -338,7 +331,7 @@ def parse_recipient(recipient: str):
     return pyrage.ssh.Recipient.from_str(recipient)
 
 
-def parse_recipients(recipients: List[str]):
+def parse_recipients(recipients):
     """Parse a list of age recipient strings into pyrage recipient objects.
 
     Raises a ValueError describing the offending recipient if it cannot
@@ -358,7 +351,7 @@ def parse_recipients(recipients: List[str]):
     return parsed
 
 
-def _load_age_identity(key_content: bytes):
+def _load_age_identity(key_content):
     """Return an age (x25519) identity if the file contains one."""
     try:
         lines = key_content.decode("utf-8").splitlines()
@@ -440,10 +433,10 @@ def get_identities():
     return identities
 
 
-known_passphrases: Dict[str, str] = {}
+known_passphrases = {}
 
 
-def get_passphrase(identity: str) -> str:
+def get_passphrase(identity):
     """Prompt the user for a passphrase if necessary."""
     if identity in known_passphrases:
         return known_passphrases[identity]
@@ -489,9 +482,7 @@ class AGEEncryptedFile(EncryptedFile):
                 print(f"error: {e}")
                 continue
 
-    def _write(
-        self, content: bytes, recipients: List[str], reencrypt: bool = False
-    ):
+    def _write(self, content, recipients, reencrypt=False):
         if not self.locked:
             raise ValueError("File is not locked")
         if not self.writeable:
@@ -530,14 +521,14 @@ class DiffableAGEEncryptedFile(EncryptedFile):
     _decrypted_content: ConfigUpdater
     _encrypted_content: ConfigUpdater
 
-    def __init__(self, path: "pathlib.Path", writeable: bool = False):
+    def __init__(self, path, writeable=False):
         super().__init__(path, writeable)
 
-    def decrypt_age_string(self, content: str, ident) -> str:
+    def decrypt_age_string(self, content, ident):
         b = base64.b64decode(content)
         return pyrage.decrypt(b, [ident]).decode("utf-8")
 
-    def encrypt_age_string(self, content: str, recipients: List) -> str:
+    def encrypt_age_string(self, content, recipients):
         b = pyrage.encrypt(content.encode("utf-8"), recipients)
         return base64.b64encode(b).decode("utf-8")
 
@@ -560,9 +551,14 @@ class DiffableAGEEncryptedFile(EncryptedFile):
                     # for each option
                     for option in config[section]:
                         # decrypt the value
-                        decrypted = self.decrypt_age_string(
-                            config[section][option].value, ident
-                        )
+                        value = config[section][option].value
+                        if value is None:
+                            raise ValueError(
+                                "Option '{}:{}' has no value to decrypt.".format(
+                                    section, option
+                                )
+                            )
+                        decrypted = self.decrypt_age_string(value, ident)
                         if "\n" in decrypted:
                             # multiline: accounts for indents
                             config[section][option].set_values(
@@ -583,9 +579,7 @@ class DiffableAGEEncryptedFile(EncryptedFile):
                 print(f"error: {e}")
                 raise e
 
-    def _write(
-        self, content: bytes, recipients: List[str], reencrypt: bool = False
-    ):
+    def _write(self, content, recipients, reencrypt=False):
         # parse the content as ConfigUpdater
         config = ConfigUpdater()
         config.read_string(content.decode("utf-8"))
@@ -626,7 +620,7 @@ class DiffableAGEEncryptedFile(EncryptedFile):
         self.is_new = False
 
 
-all_encrypted_file_types: List[type[EncryptedFile]] = [
+all_encrypted_file_types = [
     NoBackingEncryptedFile,
     GPGEncryptedFile,
     AGEEncryptedFile,
@@ -634,9 +628,7 @@ all_encrypted_file_types: List[type[EncryptedFile]] = [
 ]
 
 
-def get_encrypted_file(
-    path: "pathlib.Path", writeable: bool = False
-) -> EncryptedFile:
+def get_encrypted_file(path, writeable=False):
     """Return the appropriate EncryptedFile object for the given path."""
     for ef in all_encrypted_file_types:
         if ef.file_ending and path.name.endswith(ef.file_ending):

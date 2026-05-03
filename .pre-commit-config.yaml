@@ -30,3 +30,9 @@ repos:
     hooks:
       - id: ruff-check
       - id: ruff-format
+
+  - repo: https://github.com/astral-sh/ty-pre-commit
+    rev: v1.3.0
+    hooks:
+      - id: ty
+        args: ["--group=typing"]
