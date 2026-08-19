@@ -20,6 +20,7 @@ def test_main_with_errors(capsys):
             predict_only=False,
             check_and_predict_local=False,
             jobs=None,
+            ignore_hosts=set(),
             provision_rebuild=False,
         )
 
@@ -84,6 +85,7 @@ def test_main_fails_if_no_host_in_environment(capsys):
             predict_only=False,
             check_and_predict_local=False,
             jobs=None,
+            ignore_hosts=set(),
             provision_rebuild=False,
         )
 
