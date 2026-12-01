@@ -146,6 +146,31 @@ class VirtualEnvPy2_7(VirtualEnvPyBase):
         self.assert_file_is_current("bin/python", [self.base.venv_cmd])
         super(VirtualEnvPy2_7, self).verify()
 
+    def verify_pkg(self, pkg):
+        """Verify an installed venv package on Python 2.7.
+
+        ``VirtualEnvPyBase.verify_pkg`` checks installed packages via
+        ``importlib.metadata``, which requires Python >= 3.8: on legacy
+        py2.7 buildout venvs the import always raises ImportError, so
+        batou would re-install every package on every deploy -- and the
+        resulting change flag made buildout re-run, too. This restores
+        the pkg_resources-based check used by batou <= 2.6.2 (which ran
+        on these venvs for years).
+
+        Remove once these venvs are migrated to Python 3.
+        """
+        try:
+            self.cmd(
+                'bin/python -c "'
+                "import pkg_resources; "
+                "assert pkg_resources.require('{}')[0].parsed_version == "
+                "pkg_resources.parse_version('{}')\"".format(
+                    pkg.package, pkg.version
+                )
+            )
+        except CmdExecutionError:
+            raise batou.UpdateNeeded()
+
     def update(self):
         super(VirtualEnvPy2_7, self).update()
         self.cmd(
