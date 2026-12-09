@@ -30,7 +30,7 @@ def test_manage__1(monkeypatch, func):
 
 def test_manage__2(tmp_path, monkeypatch, capsys):
     """It allows to add/remove users."""
-    shutil.copytree("examples/errors", tmp_path / "errors")
+    shutil.copytree("examples/errors", tmp_path / "errors", symlinks=True)
     monkeypatch.chdir(tmp_path / "errors")
 
     summary()
@@ -54,7 +54,11 @@ def test_manage__2(tmp_path, monkeypatch, capsys):
 )
 def test_manage__2_age(tmp_path, monkeypatch, capsys):
     """It allows to add/remove_users in an age encrypted environment."""
-    shutil.copytree("examples/tutorial-secrets", tmp_path / "tutorial-secrets")
+    shutil.copytree(
+        "examples/tutorial-secrets",
+        tmp_path / "tutorial-secrets",
+        symlinks=True,
+    )
     monkeypatch.chdir(tmp_path / "tutorial-secrets")
 
     key_name = "https://github.com/ctheune.keys"
@@ -122,7 +126,11 @@ def test_manage__summary__3(capsys, monkeypatch):
 )
 def test_manage__reencrypt__1(tmp_path, monkeypatch):
     """It re-encrypts all files with the current members."""
-    shutil.copytree("examples/tutorial-secrets", tmp_path / "tutorial-secrets")
+    shutil.copytree(
+        "examples/tutorial-secrets",
+        tmp_path / "tutorial-secrets",
+        symlinks=True,
+    )
 
     monkeypatch.chdir(tmp_path / "tutorial-secrets")
 
@@ -180,7 +188,11 @@ def test_manage__reencrypt__1(tmp_path, monkeypatch):
 )
 def test_manage__reencrypt__force(tmp_path, monkeypatch):
     """It re-encrypts all files when force=True even if keys have not changed."""
-    shutil.copytree("examples/tutorial-secrets", tmp_path / "tutorial-secrets")
+    shutil.copytree(
+        "examples/tutorial-secrets",
+        tmp_path / "tutorial-secrets",
+        symlinks=True,
+    )
 
     monkeypatch.chdir(tmp_path / "tutorial-secrets")
 
