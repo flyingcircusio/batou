@@ -1,17 +1,13 @@
 {
   lib,
   buildPythonPackage,
-  hatchling,
+  uv-build,
   requests,
   pyyaml,
   execnet,
-  importlib-metadata,
-  importlib-resources,
   remote-pdb,
   py,
   configupdater,
-  mock,
-  pytest,
   setuptools,
   jinja2,
   src,
@@ -24,20 +20,16 @@ buildPythonPackage {
   inherit src;
 
   build-system = [
-    hatchling
+    uv-build
   ];
 
   dependencies = [
     requests
     pyyaml
     execnet
-    importlib-metadata
-    importlib-resources
     remote-pdb
     py
     configupdater
-    mock
-    pytest
     setuptools
     jinja2
   ];
