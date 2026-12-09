@@ -1,4 +1,23 @@
 
+## 2.8.1 (2026-12-09)
+
+- Rewrite secret handling internals to improve de- and encrypting perfomance
+
+  Secrets are now de- and encrypted in-process using `pyrage` (Python bindings to the rage age implementation); the `age` CLI is no longer needed.
+
+  Recipients now support age (x25519) public keys (`age1...`) and
+  age identity files (`AGE-SECRET-KEY-...`) can be used for decryption.
+
+  `ssh-rsa` recipients larger than *4096* bits are no longer supported.
+
+- Add a new `-I` option to `batou deploy` to allow ignoring hosts when deploying without modifying the environment configuration.
+
+- Python component: verify packages in legacy Python 2.7 virtualenvs
+  via `pkg_resources` again. Since batou 2.8.0 the check used
+  `importlib.metadata`, which requires Python >= 3.8, so py2.7
+  (buildout) virtualenvs re-installed every package on every deploy
+  and flagged a change that made buildout re-run, too.
+
 ## 2.8.0 (2026-11-16)
 ---------------------
 
