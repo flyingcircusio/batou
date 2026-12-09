@@ -87,7 +87,7 @@ The project is licensed under the 2-clause BSD license.
 ## Development and release process
 
 * Changes should be accompanied with a changelog entry. Use `./changelog.sh` to create one.
-* Releasing will create a tag and publishes the package to pypi. Use `./release-this.sh` to create a release.
+* Releasing will create a tag and publishes the package to pypi. Use `uv run --group release fullrelease` to create a release.
 
 ## Changelog
 

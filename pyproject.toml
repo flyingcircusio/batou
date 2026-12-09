@@ -1,6 +1,6 @@
 [build-system]
-build-backend = "hatchling.build"
-requires = ["hatchling>=1.27"]
+build-backend = "uv_build"
+requires = ["uv_build>=0.13.13,<0.14"]
 
 [project]
 name = "batou"
@@ -8,11 +8,11 @@ description = "A utility for automating multi-host, multi-environment software b
 readme = "README.md"
 keywords = ["deployment"]
 license = "BSD-2-Clause"
+license-files = ["LICENSE.txt"]
 authors = [{ name = "Christian Theune", email = "ct@flyingcircus.io" }]
 requires-python = ">=3.10"
 classifiers = [
   "Development Status :: 5 - Production/Stable",
-  "License :: OSI Approved :: BSD License",
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
@@ -22,8 +22,8 @@ classifiers = [
 ]
 version = "2.8.1.dev0"
 dependencies = [
-  "ConfigUpdater>=3.2",
-  "Jinja2>=3.1.4",
+  "configupdater>=3.2",
+  "jinja2>=3.1.4",
   "execnet>=1.8.1",
   "py>=1.11.0",
   "pyyaml",
@@ -139,23 +139,18 @@ format = "md"
 fragment_directory = "CHANGES.d"
 output_file = "CHANGES.md"
 version = "unreleased"
-entry_title_template = ""
+entry_title_template = "{{ version }} ({{ date.strftime('%Y-%m-%d') }})"
+md_html_anchors = false
+md_header_level = 2
 new_fragment_template = "- New changelog entry."
-insert_marker = "- Nothing changed yet."
 categories = ""
 
-[tool.hatch.build.targets.sdist]
-include = ["/src", "/README.md", "/LICENSE"]
-
-[tool.hatch.build.targets.wheel]
-packages = ["src/batou"]
-artifacts = [
-  "src/batou/init-template/**/*",
-  "src/batou/tests/fixture/**/*",
-  "src/batou/secrets/tests/fixture/**/*",
-  "src/batou/lib/resources/**/*",
-  "src/batou/insecure-private.key",
-  "src/batou/**/*.txt",
-  "src/batou/**/*.in",
-  "src/batou/**/*.key",
+[tool.zest-releaser]
+"prereleaser.before" = [
+  "batou.releaser.check_preconditions",
+  "batou.releaser.disable_history_update",
 ]
+"prereleaser.middle" = ["batou.releaser.collect_changelog"]
+"prereleaser.after" = ["batou.releaser.update_uv_lockfile_pre"]
+"postreleaser.before" = ["batou.releaser.disable_history_update"]
+"postreleaser.after" = ["batou.releaser.update_uv_lockfile_post"]
