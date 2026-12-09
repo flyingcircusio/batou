@@ -8,9 +8,10 @@ on:
 
 jobs:
   pre-commit:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v7
+      - uses: actions/checkout@v7
+      # setup-uv no longer publishes major tags (since v8); pin the full version
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv tool install pre-commit --with pre-commit-uv --force-reinstall
       - run: pre-commit run --all-files

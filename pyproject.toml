@@ -108,6 +108,11 @@ env_list = ["3.10", "3.11", "3.12", "3.13", "3.14"]
 skip_missing_interpreters = true
 allowlist_externals = ["git"]
 
+# Map Python versions from the GitHub Actions matrix to tox environments,
+# so each matrix job only runs its own version (see tox-gh plugin).
+[tool.tox.gh]
+python = { "3.10" = ["3.10"], "3.11" = ["3.11"], "3.12" = ["3.12"], "3.13" = ["3.13"], "3.14" = ["3.14"] }
+
 [tool.tox.env_run_base]
 runner = "uv-venv-lock-runner"
 package = "wheel"
