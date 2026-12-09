@@ -1,24 +1,25 @@
 import base64
-import errno
 import fcntl
 import os
 import pathlib
-import pty
 import subprocess
 import sys
 import tempfile
 from typing import Dict, List, Optional
 
+import pyrage
 from configupdater import ConfigUpdater
+from cryptography.hazmat.backends import default_backend
+from cryptography.hazmat.primitives import serialization
 
-from batou import AgeCallError, FileLockedError, GPGCallError
+from batou import FileLockedError, GPGCallError
 from batou._output import output
 
 debug = False
 
 
 class EncryptedFile:
-    file_ending = None
+    file_ending: Optional[str] = None
 
     def __init__(self, path: "pathlib.Path", writeable: bool = False):
         self.path = path
@@ -36,7 +37,9 @@ class EncryptedFile:
         if self._decrypted is None:
             self._decrypted = self.decrypt()
         if self._decrypted is None:
-            raise ValueError("No decrypted data available")
+            raise ValueError(
+                f"No decrypted data available for file `{self.path}`"
+            )
         return self._decrypted
 
     def decrypt(self) -> bytes:
@@ -55,7 +58,7 @@ class EncryptedFile:
     ):
         if debug:
             print(
-                f"EncryptedFile({self.path}).write({content}, {recipients}, {reencrypt})",
+                f"EncryptedFile({self.path}).write({content!r}, {recipients}, {reencrypt})",
                 file=sys.stderr,
             )
         self._decrypted = None
@@ -321,22 +324,54 @@ class GPGEncryptedFile(EncryptedFile):
         )
 
 
-def expect(fd, expected):
-    """
-    Expect a certain string on the given file descriptor.
-    Returns a tuple of (bool, bytes) where the bool indicates whether the
-    expected string was found and the actual output bytes.
-    """
-    try:
-        actual = os.read(fd, len(expected))
-    except OSError as e:
-        if e.errno == errno.EIO:
-            return (False, b"")
-        raise
-    return (actual == expected, actual)
-
-
 identities = None
+
+
+def parse_recipient(recipient: str):
+    """Parse an age recipient string into a pyrage recipient object.
+
+    Supports ssh public keys (`ssh-ed25519 ...`, `ssh-rsa ...`, ...) as
+    well as age (x25519) public keys (`age1...`).
+    """
+    if recipient.startswith("age1"):
+        return pyrage.x25519.Recipient.from_str(recipient)
+    return pyrage.ssh.Recipient.from_str(recipient)
+
+
+def parse_recipients(recipients: List[str]):
+    """Parse a list of age recipient strings into pyrage recipient objects.
+
+    Raises a ValueError describing the offending recipient if it cannot
+    be parsed.
+    """
+    parsed = []
+    for recipient in recipients:
+        try:
+            parsed.append(parse_recipient(recipient))
+        except pyrage.RecipientError:
+            raise ValueError(
+                f"Unsupported age recipient: `{recipient}`.\n"
+                "batou encrypts secrets in-process using the rage library. "
+                "It supports ssh public keys (RSA keys up to 4096 bits) and "
+                "age (x25519) public keys as recipients."
+            ) from None
+    return parsed
+
+
+def _load_age_identity(key_content: bytes):
+    """Return an age (x25519) identity if the file contains one."""
+    try:
+        lines = key_content.decode("utf-8").splitlines()
+    except UnicodeDecodeError:
+        return None
+    for line in lines:
+        line = line.strip()
+        if line.startswith("AGE-SECRET-KEY-"):
+            try:
+                return pyrage.x25519.Identity.from_str(line)
+            except pyrage.IdentityError:
+                return None
+    return None
 
 
 def get_identities():
@@ -360,13 +395,48 @@ def get_identities():
                 "~/.ssh/id_dsa",
             ]
         # filter on existing files
-        identities = [
+        paths = [
             os.path.expanduser(x)
             for x in identities
             if os.path.exists(os.path.expanduser(x))
         ]
+
         if debug:
-            print(f"Found identities: {identities}", file=sys.stderr)
+            print(f"Found identities: {paths}", file=sys.stderr)
+
+        def load(id_path):
+            with open(id_path, "rb") as f:
+                key_content = f.read()
+            try:
+                priv_key = serialization.load_ssh_private_key(key_content, None)
+            except (ValueError, TypeError):
+                # not an (unencrypted) ssh key: try an age (x25519)
+                # identity file
+                identity = _load_age_identity(key_content)
+                if identity is not None:
+                    return identity
+                passphrase = get_passphrase(id_path).encode("utf-8")
+                priv_key = serialization.load_ssh_private_key(
+                    key_content,
+                    passphrase,
+                )
+
+            pkey = priv_key.private_bytes(
+                serialization.Encoding.PEM,
+                serialization.PrivateFormat.OpenSSH,
+                serialization.NoEncryption(),
+            )
+            return pyrage.ssh.Identity.from_buffer(pkey)
+
+        identities = []
+        for p in paths:
+            try:
+                x = load(p)
+                identities.append(x)
+            except Exception as e:
+                print(e, file=sys.stderr)
+                continue
+
     return identities
 
 
@@ -407,99 +477,17 @@ class AGEEncryptedFile(EncryptedFile):
     def decrypt(self):
         if not self.locked:
             raise ValueError("File is not locked")
-        identities = get_identities()
-        exceptions = []
-        for identity in identities:
-            with tempfile.NamedTemporaryFile() as temp_file:
-                args = [
-                    self.age(),
-                    "-d",
-                    "-i",
-                    str(identity),
-                    "-o",
-                    str(temp_file.name),
-                    str(self.path),
-                ]
 
-                if debug:
-                    print(f"Running `{args}`", file=sys.stderr)
-
-                child_pid, fd = pty.fork()
-
-                IS_CHILD = child_pid == 0
-
-                if IS_CHILD:
-                    os.execvp(args[0], args)
-
-                assert not IS_CHILD
-
-                matches, out = expect(
-                    fd,
-                    b'Enter passphrase for "'
-                    + identity.encode("utf-8")
-                    + b'": ',
-                )
-
-                if matches:
-                    passphrase = get_passphrase(identity)
-                    os.write(fd, passphrase.encode("utf-8") + b"\n")
-                    matches, out = expect(fd, b"\r\r\n")
-                    if not matches:
-                        exceptions.append(
-                            Exception(
-                                'Unexpected output from age, expected "\\r\\r\\n": {}'.format(
-                                    out
-                                )
-                            )
-                        )
-                        continue
-                    # also assert, that output is empty from now on
-                    buffer = b""
-                    while True:
-                        try:
-                            chunk = os.read(fd, 1024)
-                        except OSError as err:  # noqa
-                            if err.errno == errno.EIO:
-                                # work arond suspected pty "feature", where
-                                # reading from the file descriptor
-                                # when there is no data raises instead of
-                                # returning an empty string, see
-                                # https://bugs.python.org/issue5380
-                                chunk = None
-                        if not chunk:
-                            break
-                        buffer += chunk
-                    if buffer:
-                        magic_bytes = b"\x1b[F\x1b[K"
-                        if buffer.startswith(magic_bytes):
-                            buffer = buffer[len(magic_bytes) :]
-                    if buffer:
-                        exceptions.append(
-                            Exception(
-                                "Unexpected output from age: {}".format(buffer)
-                            )
-                        )
-                        continue
-
-                # Wait for the child to exit
-                pid, exitcode = os.waitpid(child_pid, 0)
-
-                if exitcode != 0 or pid != child_pid:
-                    exceptions.append(
-                        AgeCallError.from_context(args, exitcode, out)
-                    )
-                    continue
-
-                temp_file.seek(0)
-                result = temp_file.read()
-
-                if result:
+        for identity in get_identities():
+            try:
+                with open(self.path, "rb") as f:
+                    encrypted_content = f.read()
+                if encrypted_content:
+                    result = pyrage.decrypt(encrypted_content, [identity])
                     return result
-        for e in exceptions:
-            print(e)
-        raise Exception(
-            f"Could not decrypt {self.path} with any of the identities {identities}"
-        )
+            except Exception as e:
+                print(f"error: {e}")
+                continue
 
     def _write(
         self, content: bytes, recipients: List[str], reencrypt: bool = False
@@ -524,112 +512,76 @@ class AGEEncryptedFile(EncryptedFile):
                 # If we can't decrypt or compare, proceed with reencryption
                 pass
 
-        args = [self.age(), "-e"]
-        for recipient in recipients:
-            args.extend(["-r", recipient])
-        args.extend(["-o", str(self.path)])
-
-        if debug:
-            print(f"Running `{args}`", file=sys.stderr)
-
+        recipients = parse_recipients(recipients)
         try:
-            p = subprocess.run(
-                args,
-                input=content,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                check=True,
-            )
-        except subprocess.CalledProcessError as e:
-            raise AgeCallError.from_context(e.cmd, e.returncode, e.stderr)
+            b = pyrage.encrypt(content, recipients)
+        except (pyrage.RecipientError, pyrage.EncryptError) as e:
+            raise RuntimeError(
+                f"Failed to encrypt `{self.path}` with rage: {e}"
+            ) from e
+
+        with open(self.path, "wb") as f:
+            f.write(b)
         self.is_new = False
-
-    _age = None
-    AGE_BINARY_CANDIDATES = ["age", "rage"]
-
-    @classmethod
-    def age(cls):
-        if cls._age is not None:
-            return cls._age
-        with tempfile.TemporaryFile() as null:
-            for age in cls.AGE_BINARY_CANDIDATES:
-                args = [age, "--version"]
-                if debug:
-                    print(f"Running `{args}`", file=sys.stderr)
-                try:
-                    subprocess.check_call(args, stdout=null, stderr=null)
-                except (subprocess.CalledProcessError, OSError):
-                    pass
-                else:
-                    cls._age = age
-                    return cls._age
-        raise RuntimeError(
-            "Could not find age binary."
-            " Is age installed? I tried looking for: {}".format(
-                ", ".join("`{}`".format(x) for x in cls.AGE_BINARY_CANDIDATES)
-            )
-        )
 
 
 class DiffableAGEEncryptedFile(EncryptedFile):
     file_ending = ".age-diffable"
+    _decrypted_content: ConfigUpdater
+    _encrypted_content: ConfigUpdater
 
     def __init__(self, path: "pathlib.Path", writeable: bool = False):
         super().__init__(path, writeable)
-        self._decrypted_content = None
-        self._encrypted_content = None
 
-    def decrypt_age_string(self, content: str) -> str:
-        # base64 -> tmpfile -> AGEEncryptedFile -> decrypt -> read
-        with tempfile.NamedTemporaryFile() as temp_file:
-            temp_file.write(base64.b64decode(content))
-            temp_file.flush()
-            with AGEEncryptedFile(pathlib.Path(temp_file.name)) as ef:
-                return ef.cleartext
+    def decrypt_age_string(self, content: str, ident) -> str:
+        b = base64.b64decode(content)
+        return pyrage.decrypt(b, [ident]).decode("utf-8")
 
-    def encrypt_age_string(self, content: str, recipients: List[str]) -> str:
-        # tmpfile -> AGEEncryptedFile -> write plaintext -> read ciphertext -> base64
-        with tempfile.NamedTemporaryFile() as temp_file:
-            with AGEEncryptedFile(pathlib.Path(temp_file.name), True) as ef:
-                ef.write(content.encode("utf-8"), recipients)
-            with open(temp_file.name, "rb") as f:
-                return base64.b64encode(f.read()).decode("utf-8")
+    def encrypt_age_string(self, content: str, recipients: List) -> str:
+        b = pyrage.encrypt(content.encode("utf-8"), recipients)
+        return base64.b64encode(b).decode("utf-8")
 
     def decrypt(self):
         # read the entire file, parse as ConfigUpdater
 
-        if not self.locked:
-            raise ValueError("File is not locked")
+        for ident in get_identities():
+            try:
+                if not self.locked:
+                    raise ValueError("File is not locked")
 
-        config_encrypted = ConfigUpdater().read(self.path)
-        config = ConfigUpdater().read(self.path)
+                config_encrypted = ConfigUpdater().read(self.path)
+                config = ConfigUpdater().read(self.path)
 
-        # for each section
-        for section in config.sections():
-            # if section is called batou, skip
-            if section == "batou":
-                continue
-            # for each option
-            for option in config[section]:
-                # decrypt the value
-                decrypted = self.decrypt_age_string(
-                    config[section][option].value
-                )
-                if "\n" in decrypted:
-                    # multiline: accounts for indents
-                    config[section][option].set_values(
-                        decrypted.split("\n"),
-                        prepend_newline=False,
-                    )
-                else:
-                    config[section][option].value = decrypted
+                # for each section
+                for section in config.sections():
+                    # if section is called batou, skip
+                    if section == "batou":
+                        continue
+                    # for each option
+                    for option in config[section]:
+                        # decrypt the value
+                        decrypted = self.decrypt_age_string(
+                            config[section][option].value, ident
+                        )
+                        if "\n" in decrypted:
+                            # multiline: accounts for indents
+                            config[section][option].set_values(
+                                decrypted.split("\n"),
+                                prepend_newline=False,
+                            )
+                        else:
+                            config[section][option].value = decrypted
 
-        # cache the decrypted content
-        self._decrypted_content = config
-        self._encrypted_content = config_encrypted
+                # cache the decrypted content
+                self._decrypted_content = config
+                self._encrypted_content = config_encrypted
 
-        # return the decrypted content as bytes
-        return str(config).encode("utf-8")
+                # return the decrypted content as bytes
+                return str(config).encode("utf-8")
+
+            except Exception as e:
+                print(f"error: {e}")
+                raise e
 
     def _write(
         self, content: bytes, recipients: List[str], reencrypt: bool = False
@@ -637,6 +589,9 @@ class DiffableAGEEncryptedFile(EncryptedFile):
         # parse the content as ConfigUpdater
         config = ConfigUpdater()
         config.read_string(content.decode("utf-8"))
+
+        recipients = parse_recipients(recipients)
+        encrypt_method = self.encrypt_age_string
 
         # for each section
         for section in config.sections():
@@ -656,13 +611,11 @@ class DiffableAGEEncryptedFile(EncryptedFile):
                 value_has_changed = new_value != old_value
 
                 if reencrypt or value_has_changed:
-                    new_encrypted_value = self.encrypt_age_string(
-                        new_value, recipients
-                    )
+                    new_encrypted_value = encrypt_method(new_value, recipients)
                 else:
-                    new_encrypted_value = self._encrypted_content[section][
-                        option
-                    ].value
+                    new_encrypted_value = (
+                        self._encrypted_content[section][option].value or ""
+                    )
 
                 config[section][option].value = new_encrypted_value
 
@@ -673,7 +626,7 @@ class DiffableAGEEncryptedFile(EncryptedFile):
         self.is_new = False
 
 
-all_encrypted_file_types = [
+all_encrypted_file_types: List[type[EncryptedFile]] = [
     NoBackingEncryptedFile,
     GPGEncryptedFile,
     AGEEncryptedFile,

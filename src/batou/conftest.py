@@ -63,6 +63,12 @@ def ensure_age_identity(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def ensure_git_isolated(monkeypatch):
+    monkeypatch.setitem(os.environ, "GIT_CONFIG_GLOBAL", "")
+    monkeypatch.setitem(os.environ, "GIT_CONFIG_SYSTEM", "")
+
+
+@pytest.fixture(autouse=True)
 def reset_address_defaults():
     v4, v6 = batou.utils.Address.require_v4, batou.utils.Address.require_v6
     yield
@@ -71,11 +77,17 @@ def reset_address_defaults():
 
 @pytest.fixture(scope="session")
 def git_main_branch() -> str:
+    # Detect the default branch name under the same isolated git
+    # configuration that the tests use (see ensure_git_isolated), so the
+    # detection matches the repositories the tests create regardless of
+    # the user's git configuration (e.g. init.defaultBranch).
     with tempfile.TemporaryDirectory() as tmpdir:
-        subprocess.check_call(["git", "-C", tmpdir, "init", "."])
+        env = dict(os.environ, GIT_CONFIG_GLOBAL="", GIT_CONFIG_SYSTEM="")
+        subprocess.check_call(["git", "-C", tmpdir, "init", "."], env=env)
         return (
             subprocess.check_output(
-                ["git", "-C", tmpdir, "branch", "--show-current"]
+                ["git", "-C", tmpdir, "branch", "--show-current"],
+                env=env,
             )
             .decode("ascii")
             .strip()
