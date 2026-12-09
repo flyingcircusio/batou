@@ -28,6 +28,9 @@ dependencies = [
   "py>=1.11.0",
   "pyyaml",
   "remote-pdb",
+  "pyrage>=1.4",
+  "cryptography",
+  "bcrypt",
   "requests",
   "setuptools>=66.1.0",
 ]

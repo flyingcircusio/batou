@@ -3,7 +3,7 @@ import sys
 
 from configupdater import ConfigUpdater
 
-from batou import AgeCallError, GPGCallError
+from batou import GPGCallError
 from batou.environment import Environment, UnknownEnvironmentError
 from batou.secrets.encryption import get_encrypted_file
 
@@ -17,10 +17,6 @@ def summary():
             environment.load_secrets()
             environment.secret_provider.summary()
         except GPGCallError as e:
-            print(e, file=sys.stderr)
-            print(e.output, file=sys.stderr)
-            return_code = 1
-        except AgeCallError as e:
             print(e, file=sys.stderr)
             print(e.output, file=sys.stderr)
             return_code = 1

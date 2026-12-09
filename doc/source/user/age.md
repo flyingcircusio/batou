@@ -5,6 +5,9 @@ gpg as before. There is a small format change in the secrets.cfg file, as well
 as renaming the secret files from "secret-*" to "secret-*.gpg" or "secret-*.age"
 for age encrypted secrets.
 
+Secrets are de- and encrypted in-process using the rage library (via the
+`pyrage` Python bindings) - no external `age` CLI needs to be installed.
+
 You also should set some environment variables to make sure that age is configured
 to use the correct keys.
 
@@ -31,6 +34,9 @@ https sources. This is because age accepts ssh public keys as encryption recipie
 We accept ssh public keys (beginning with `ssh-`) as well as age public keys
 (beginning with `age1`), or `http(s)://` urls to ssh public-key files.
 
+Note that ssh-rsa keys larger than 4096 bits are not supported as recipients,
+since the rage library cannot encrypt to them.
+
 GPG is still supported as before.
 
 On saving a file with changes, the `secret_provider` key will be added to the
@@ -53,8 +59,8 @@ section. Once you close the editor, the secrets will be re-encrypted using age.
 ## New environment variables
 
 Age needs to know which secret key to use for decryption. Set the `BATOU_AGE_IDENTITIES`
-key to your ssh private key file, or a comma separated list of ssh private key files to
-try to use for decryption.
+key to your ssh private key file or an age identity file (`AGE-SECRET-KEY-...`),
+or a comma separated list of key files to try to use for decryption.
 
 By default, batou will use the search order of ssh
 (~/.ssh/id_rsa, ~/.ssh/id_ecdsa, ~/.ssh/id_ecdsa_sk,

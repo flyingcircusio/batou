@@ -40,20 +40,6 @@ def test_error_message_no_gpg_found(encrypted_file):
     GPGEncryptedFile.GPG_BINARY_CANDIDATES = OLD_GPG_BINARY_CANDIDATES
 
 
-def test_error_message_no_age_found(encrypted_file):
-    c = AGEEncryptedFile(encrypted_file)
-    OLD_AGE_BINARY_CANDIDATES = AGEEncryptedFile.AGE_BINARY_CANDIDATES
-    AGEEncryptedFile.AGE_BINARY_CANDIDATES = ["foobarasdf-54875982"]
-    AGEEncryptedFile._age = None
-    with pytest.raises(RuntimeError) as e:
-        c.age()
-    assert e.value.args[0] == (
-        "Could not find age binary. Is age installed? I tried looking for: "
-        "`foobarasdf-54875982`"
-    )
-    AGEEncryptedFile.AGE_BINARY_CANDIDATES = OLD_AGE_BINARY_CANDIDATES
-
-
 def test_decrypt(encrypted_file):
     with GPGEncryptedFile(encrypted_file) as secret:
         with open(cleartext_file) as cleartext:
@@ -163,3 +149,53 @@ value = This is a very long
         secret_config = configparser.ConfigParser()
         secret_config.read_string(secrets.cleartext)
         assert config["asdf"]["value"] == secret_config["asdf"]["value"]
+
+
+def test_write_and_read_age_x25519_recipient_and_identity_file(
+    encrypted_file, monkeypatch, tmp_path
+):
+    """It encrypts to age (x25519) recipients and decrypts using an
+    age identity file."""
+    import pyrage
+
+    identity = pyrage.x25519.Identity.generate()
+    recipient = str(identity.to_public())
+
+    identity_file = tmp_path / "age-identity.txt"
+    identity_file.write_text(
+        f"# created: by test\n# public key: {recipient}\n{str(identity)}\n"
+    )
+    monkeypatch.setitem(os.environ, "BATOU_AGE_IDENTITIES", str(identity_file))
+    # reset the module-global identity cache
+    monkeypatch.setattr("batou.secrets.encryption.identities", None)
+
+    encrypted = AGEEncryptedFile(pathlib.Path(encrypted_file), writeable=True)
+    content = b"""\
+[batou]
+members = test
+
+[asdf]
+value = works
+"""
+    with encrypted as secrets:
+        secrets.write(content, [recipient])
+
+    assert content != encrypted_file.read_bytes()
+
+    with AGEEncryptedFile(pathlib.Path(encrypted_file)) as secrets:
+        assert secrets.cleartext == content.decode("utf-8")
+
+
+def test_write_fails_with_clear_error_for_unsupported_recipient(
+    encrypted_file,
+):
+    """It raises a descriptive error for recipients rage cannot handle
+    (e.g. malformed keys or ssh-rsa keys larger than 4096 bits)."""
+    recipient = "ssh-rsa " + "A" * 600
+
+    encrypted = AGEEncryptedFile(pathlib.Path(encrypted_file), writeable=True)
+    with encrypted as secrets, pytest.raises(ValueError) as err:
+        secrets.write(b"[batou]\nmembers = test\n", [recipient])
+
+    assert recipient in str(err.value)
+    assert "rage library" in str(err.value)
