@@ -22,13 +22,13 @@ jobs:
           sudo apt-get install -y age
           sudo apt-get install -y subversion
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
 
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 
@@ -39,3 +39,5 @@ jobs:
         run: uv tool install tox --with tox-uv-bare --with tox-gh
 
       - run: tox
+        env:
+          TOX_GH_MAJOR_MINOR: ${{ matrix.python-version }}
