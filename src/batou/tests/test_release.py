@@ -144,7 +144,7 @@ def test_release__publish_stubs__aborts_on_version_mismatch(
         release.publish_stubs(
             {
                 "name": "batou",
-                "new_version": "9.9.9",
+                "version": "9.9.9",
                 "tagworkingdir": str(stubs_checkout),
             }
         )
@@ -173,7 +173,7 @@ def test_release__publish_stubs__builds_and_uploads_tag_checkout(
     release.publish_stubs(
         {
             "name": "batou",
-            "new_version": "9.9.9",
+            "version": "9.9.9",
             "tagworkingdir": str(stubs_checkout),
         }
     )

@@ -84,7 +84,9 @@ def publish_stubs(data):
     if data.get("name") != "batou":
         return
     stubs_dir = pathlib.Path(data["tagworkingdir"]) / "stubs"
-    expected = data["new_version"]
+    # The releaser step exposes the released version as "version"
+    # ("new_version" only exists in the prerelease/postrelease steps).
+    expected = data["version"]
     actual = _stubs_version(stubs_dir)
     if actual != expected:
         raise RuntimeError(
