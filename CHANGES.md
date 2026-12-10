@@ -1,4 +1,15 @@
 
+## 2.8.2b1 (2026-12-10)
+
+- Add `batou-stubs`, a separate type-stub package for type-checking batou
+  itself and batou deployments, published separately on PyPI.
+  The stubs are written in Python 3.14+ style for more accurate typing,
+  while batou itself continues to support older Pythons.
+
+- Update development dependencies to address the security advisories reported
+  against `uv.lock`: urllib3 2.8.0, cryptography 51.0.1, soupsieve 2.10/4.1.4,
+  setuptools 84.2.1 and idna 3.21.
+
 ## 2.8.1 (2026-12-09)
 
 - Rewrite secret handling internals to improve de- and encrypting perfomance
