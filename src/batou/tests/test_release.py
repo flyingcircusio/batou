@@ -103,13 +103,14 @@ def test_release__sync__ignores_foreign_packages(stubs_checkout):
 def test_release__hooks__declared(group, func):
     """zest.releaser resolves the hook groups to batou.release."""
     config = tomllib.loads(ROOT_PYPROJECT.read_text())["tool"]["zest-releaser"]
-    hook = f"batou.release:{func}"
+    hook = f"batou.release.{func}"
 
     assert hook in config[group]
 
-    # zest.releaser resolves "module:function" via importlib; fail early
-    # on a stale module or function name.
-    module_name, _, attr = hook.partition(":")
+    # zest.releaser resolves "module.function" by splitting on dots and
+    # walking getattr from the imported module; fail early on a stale
+    # module or function name.
+    module_name, _, attr = hook.rpartition(".")
     assert callable(getattr(importlib.import_module(module_name), attr))
 
 

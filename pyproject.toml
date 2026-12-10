@@ -168,13 +168,13 @@ categories = ""
 ]
 "prereleaser.middle" = [
   "batou.releaser.collect_changelog",
-  "batou.release:sync_stubs_release",
+  "batou.release.sync_stubs_release",
 ]
 "prereleaser.after" = ["batou.releaser.update_uv_lockfile_pre"]
 "postreleaser.before" = ["batou.releaser.disable_history_update"]
-"postreleaser.middle" = ["batou.release:sync_stubs_dev"]
+"postreleaser.middle" = ["batou.release.sync_stubs_dev"]
 "postreleaser.after" = ["batou.releaser.update_uv_lockfile_post"]
-"releaser.after" = ["batou.release:publish_stubs"]
+"releaser.after" = ["batou.release.publish_stubs"]
 
 [tool.uv.workspace]
 members = ["stubs"]
