@@ -51,12 +51,15 @@ fc-nixos-dev-vm = "batou.provision:FCDevVM"
 
 
 # PEP 735
+
 [dependency-groups]
 dev = [
   "scriv",
   "tox",
   "tox-uv-bare",
   { include-group = "test" },
+  "types-mock>=5.2.0.20260518",
+  "types-pyyaml>=6.0.12.20261103",
 ]
 test = [
   "mock",
@@ -75,8 +78,17 @@ lint = [
   "pre-commit",
   "ruff",
 ]
+typing = [
+  "basedpyright>=1.40.2",
+  "flake8",
+  "flake8-pyi",
+  "mypy",
+  "pyrage-stubs>=1.4",
+  "pytest",
+  "ty",
+]
 release = [
-  "zest.releaser",
+  "zest.releaser>=9.4",
 ]
 
 [tool.ruff]
@@ -88,10 +100,6 @@ exclude = [
 
 [tool.ruff.lint]
 select = ["I"]
-ignore = [
-  "F401", # imported but unused
-  "E501",  # line too long
-]
 
 [tool.pytest.ini_options]
 testpaths = ["src"]
@@ -158,7 +166,43 @@ categories = ""
   "batou.releaser.check_preconditions",
   "batou.releaser.disable_history_update",
 ]
-"prereleaser.middle" = ["batou.releaser.collect_changelog"]
+"prereleaser.middle" = [
+  "batou.releaser.collect_changelog",
+  "batou.release:sync_stubs_release",
+]
 "prereleaser.after" = ["batou.releaser.update_uv_lockfile_pre"]
 "postreleaser.before" = ["batou.releaser.disable_history_update"]
+"postreleaser.middle" = ["batou.release:sync_stubs_dev"]
 "postreleaser.after" = ["batou.releaser.update_uv_lockfile_post"]
+"releaser.after" = ["batou.release:publish_stubs"]
+
+[tool.uv.workspace]
+members = ["stubs"]
+
+[tool.uv.sources]
+stubs = { workspace = true }
+
+[tool.mypy]
+mypy_path = "stubs"
+python_version = "3.14"
+
+[tool.tox.env.typing]
+description = "All static typing-related checks: stub lint (ruff, flake8-pyi), mypy stubtest, ty check, basedpyright"
+# stubtest needs the installed runtime package (its third-party deps ship
+# py.typed), and the stubs use 3.14-only syntax: keep this env on 3.14.
+base_python = ["3.14"]
+dependency_groups = ["dev", "typing", "lint"]
+commands = [
+  ["ruff", "check", "--config", "stubs/ruff.toml", "stubs/"],
+  ["ruff", "format", "--config", "stubs/ruff.toml", "--check", "stubs/"],
+  ["flake8", "--select=Y0", "stubs/"],
+  ["pytest", "-q", "typing_tests/test_stubtest.py"],
+  ["ty", "check", "--error-on-warning"],
+  ["basedpyright"],
+]
+
+[[tool.uv.index]]
+name = "testpypi"
+url = "https://test.pypi.org/simple/"
+publish-url = "https://test.pypi.org/legacy/"
+explicit = true
