@@ -12,9 +12,15 @@
 # All configuration values have a default; values that are commented out
 # serve to show the default.
 
+from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as get_version
 
-_version = get_version("batou")
+try:
+    _version = get_version("batou")
+except PackageNotFoundError:
+    # Allow building the docs in environments where batou itself is not
+    # installed.
+    _version = "0.0.0.dev0"
 
 # If extensions (or modules to document with autodoc) are in another directory,
 # add these directories to sys.path here. If the directory is relative to the
@@ -38,9 +44,6 @@ extensions = [
 # The changelog (changes.md) intentionally starts its version sections at H2.
 suppress_warnings = ["myst.header"]
 
-# Add any paths that contain templates here, relative to this directory.
-templates_path = ["_templates"]
-
 # The suffix of source filenames.
 source_suffix = {
     ".rst": "restructuredtext",
@@ -51,8 +54,8 @@ source_suffix = {
 # The encoding of source files.
 # source_encoding = 'utf-8-sig'
 
-# The master toctree document.
-master_doc = "index"
+# The root document.
+root_doc = "index"
 
 # General information about the project.
 project = "batou"
