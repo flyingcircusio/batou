@@ -1,8 +1,8 @@
 Install batou's requirements on Fedora / openSUSE / RHEL / CentOS
 -----------------------------------------------------------------
 
-On rpm-based Linux distributions software packages are usually installed using
-`yum <http://yum.baseurl.org/>`_.
+On rpm-based Linux distributions software packages are usually installed
+using ``dnf`` (on older distributions its predecessor ``yum``).
 
 
 .. note:: RPM-based environments are not native for any of the developers and
@@ -17,7 +17,7 @@ should therefore already be installed. If not, you can install it by executing:
 
 .. code-block:: bash
 
-	sudo yum install python-devel
+	sudo dnf install python-devel
 
 .. note:: Although installing using ``sudo yum install python`` would be
 	sufficient, we choose to ``python-devel`` because having the additional
@@ -27,13 +27,9 @@ should therefore already be installed. If not, you can install it by executing:
 virtualenv
 ~~~~~~~~~~
 
-virtualenv creates isolated environments for Python, where you can install and
-upgrade libraries isolated from the system libraries and other environments on
-the system. You can install virtualenv by executing:
-
-.. code-block:: bash
-
-	sudo yum install python-virtualenv
+batou requires Python 3.10 or newer and manages its own isolated environment
+using Python's built-in ``venv`` module -- no separate ``virtualenv`` package
+is needed.
 
 Mercurial
 ~~~~~~~~~
@@ -43,7 +39,7 @@ Mercurial by executing:
 
 .. code-block:: bash
 
-	sudo yum install mercurial
+	sudo dnf install mercurial
 
 SSH client
 ~~~~~~~~~~
@@ -53,7 +49,7 @@ be installed. If not, you can install it by executing:
 
 .. code-block:: bash
 
-	sudo yum install openssh-clients
+	sudo dnf install openssh-clients
 
 Git
 ~~~
@@ -63,16 +59,16 @@ install Git by executing:
 
 .. code-block:: bash
 
-	sudo yum install git
+	sudo dnf install git
 
 In some cases you may want more functionality than the basic ``git`` package
 offers. To get a list of software packages related to ``git``, execute:
 
 .. code-block:: bash
 
-	sudo yum search git | grep ^git
+	sudo dnf search git | grep ^git
 
-You can then install the respective package with ``yum`` like we did for
+You can then install the respective package with ``dnf`` like we did for
 ``git``.
 
 make
@@ -87,14 +83,14 @@ additionally install a useful set of packages that helps compiling software:
 
 .. code-block:: bash
 
-	sudo yum groupinstall "Development Tools"
+	sudo dnf groupinstall "Development Tools"
 
 Alternatively, you can install the most basic tools for compiling software by
 executing:
 
 .. code-block:: bash
 
-	sudo yum install gcc gcc-c++ kernel-devel
+	sudo dnf install gcc gcc-c++ kernel-devel
 
 NRPE
 ~~~~
@@ -104,7 +100,7 @@ remote Linux/Unix machines. NRPE can be installed by executing:
 
 .. code-block:: bash
 
-	sudo yum install nrpe
+	sudo dnf install nrpe
 
 rsync
 ~~~~~
@@ -114,7 +110,7 @@ You can install rsync by executing:
 
 .. code-block:: bash
 
-	sudo yum install rsync
+	sudo dnf install rsync
 
 Subversion
 ~~~~~~~~~~
@@ -124,7 +120,7 @@ execute:
 
 .. code-block:: bash
 
-	sudo yum install subversion
+	sudo dnf install subversion
 
 .. note:: Additionally installing the package ``subversion-tools`` may be
 	helpful when you need more functionality and helper tools for
@@ -138,7 +134,7 @@ install it by executing:
 
 .. code-block:: bash
 
-	sudo yum install unzip
+	sudo dnf install unzip
 
 Tar
 ~~~
@@ -149,4 +145,4 @@ distribution. If not, you can install it by executing:
 
 .. code-block:: bash
 
-	sudo yum install tar
+	sudo dnf install tar
