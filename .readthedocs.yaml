@@ -4,21 +4,21 @@
 # Required
 version: 2
 
-# Uses uv to manage virtualenv for building the docs, see:
-# https://docs.readthedocs.com/platform/stable/build-customization.html#install-dependencies-with-uv
 build:
   os: ubuntu-24.04
   tools:
     python: "3.14"
-  jobs:
-    pre_create_environment:
-      - asdf plugin add uv
-      - asdf install uv latest
-      - asdf global uv latest
-    create_environment:
-      - uv venv "${READTHEDOCS_VIRTUALENV_PATH}"
-    install:
-      - UV_PROJECT_ENVIRONMENT="${READTHEDOCS_VIRTUALENV_PATH}" uv sync --frozen --group docs
+
+# Install dependencies with uv from pyproject.toml / uv.lock (PEP 735
+# dependency group "docs") using Read the Docs' native uv support:
+# https://docs.readthedocs.com/platform/stable/config-file/v2.html#uv
+python:
+  install:
+    - method: uv
+      command: sync
+      groups:
+        - docs
+
 sphinx:
   configuration: doc/source/conf.py
-  fail_on_warning: false
+  fail_on_warning: true
