@@ -64,6 +64,7 @@ Mercurial
     upstream revision of the branch whenever batou is run.
 
 .. py:attribute:: target
+   :no-index:
 
     Path to clone into (Default: workdir of parent component)
 
@@ -89,6 +90,7 @@ Git
     Clone a Git repository from the given URL.
 
 .. py:attribute:: target
+   :no-index:
 
     Path to clone into (Default: workdir of parent component)
 
@@ -116,9 +118,11 @@ Subversion
     Check out a Subversion repository from the given URL.
 
 .. py:attribute:: revision
+   :no-index:
 
     Which revision to check out (**required**)
 
 .. py:attribute:: target
+   :no-index:
 
     Path to clone into (Default: workdir of parent component)

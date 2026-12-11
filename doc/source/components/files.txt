@@ -112,6 +112,7 @@ Directories
     Creates a directory. The main parameter is the target path.
 
 .. py:attribute:: source
+   :no-index:
 
     Path to a source directory whose contents are to be synchronized to the
     target path (uses rsync internally).
@@ -163,6 +164,7 @@ extension ('.tar', '.tar.gz', '.tgz', '.tar.bz2', '.tar.xz' use ``tar``,
 parameters are supported:
 
 .. py:attribute:: target
+   :no-index:
 
     Target directory to extract the archive into. Directory is created if
     it does not exist (compare :py:attr:`create_target_dir`).
