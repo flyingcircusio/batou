@@ -67,10 +67,30 @@ When contributing code, you’ll want to follow this checklist:
    Make your change.
 4. Run the entire test suite again, confirming that all tests pass including
    the ones you just added.
-5. Send a Pull Request to the main repository’s master branch. Pull Requests
+5. Send a Pull Request to the main repository's ``main`` branch. Pull Requests
    are the expected method of code collaboration on this project.
 
 The following sub-sections go into more detail on some of the points above.
+
+Changelog
+~~~~~~~~~
+
+batou maintains its changelog using `scriv
+<https://scriv.readthedocs.io/en/latest/>`_. Add a fragment to the ``CHANGES.d/``
+directory describing your change (``uv run scriv create`` gives you a
+template) and include it in your pull request. ``scriv collect`` combines the
+fragments into ``CHANGES.md`` when a release is prepared.
+
+Pre-commit hooks
+~~~~~~~~~~~~~~~~
+
+The repository runs `pre-commit <https://pre-commit.com/>`_ hooks (whitespace
+checks, YAML/TOML validation, ruff linting and formatting, type checks).
+Install them locally so they run on every commit:
+
+.. code-block:: console
+
+    $ uv run pre-commit run --all-files
 
 Code Review
 ~~~~~~~~~~~
