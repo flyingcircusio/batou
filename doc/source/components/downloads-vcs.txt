@@ -12,8 +12,8 @@ batou supports downloading files via HTTP(S) or FTP, for example:
 .. code-block:: python
 
     self += Download(
-        'http://python.org/ftp/python/3.3.2/Python-3.3.2.tar.bz2',
-        checksum='md5:7dffe775f3bea68a44f762a3490e5e28')
+        'https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz',
+        checksum='md5:9855b6d802d7fe5b7bd5b196a2271655')
 
 
 .. py:class:: batou.lib.download.Download(url)
@@ -44,7 +44,7 @@ Mercurial
 
 .. code-block:: python
 
-    self += Clone('https://bitbucket.org/gocept/batou', revision='tip')
+    self += Clone('https://hg.example.com/myproject', revision='tip')
 
 
 .. py:class:: batou.lib.mercurial.Clone(url)
@@ -82,24 +82,47 @@ Git
 
 .. code-block:: python
 
-    self += Clone('https://github.com/Pylons/pyramid', revision='HEAD')
+    self += Clone('https://github.com/Pylons/pyramid', branch='main')
 
 
 .. py:class:: batou.lib.git.Clone(url)
 
     Clone a Git repository from the given URL.
 
+.. py:attribute:: revision
+   :no-index:
+
+    The revision to check out. Exactly one of ``revision``, ``branch``, or
+    ``tag`` must be given.
+
+.. py:attribute:: branch
+   :no-index:
+
+    The branch to check out. The clone is updated to the most recent upstream
+    revision of the branch whenever batou is run.
+
+.. py:attribute:: tag
+   :no-index:
+
+    The tag to check out.
+
 .. py:attribute:: target
    :no-index:
 
     Path to clone into (Default: workdir of parent component)
 
-.. py:attribute:: update_unpinned
+.. py:attribute:: vcs_update
+   :no-index:
 
-    Update the clone on each batou run. If False, the repository is cloned once
-    and then never updated again. [Default: False]
+    Whether to update the clone with incoming changes (Default: True).
+    Leaving clones of source code unchanged is often desirable during
+    development.
 
-.. note:: :py:class:`git.Clone` does not support specifying a revision yet.
+.. py:attribute:: clobber
+
+    How to handle a dirty target working copy: by default batou refuses to
+    deploy and raises an error. Set to ``True`` to discard local changes and
+    re-deploy (Default: False).
 
 
 .. _download-subversion:
@@ -110,7 +133,7 @@ Subversion
 
 .. code-block:: python
 
-    self += Checkout('https://svn.zope.org/repos/main/zopetoolkit/trunk', revision='130345')
+    self += Checkout('https://svn.example.com/repos/myproject/trunk', revision='130345')
 
 
 .. py:class:: batou.lib.svn.Checkout(url)
