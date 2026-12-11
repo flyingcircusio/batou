@@ -70,7 +70,7 @@ test = [
 ]
 docs = [
   "furo",
-  "recommonmark",
+  "myst-parser",
   "sphinx",
   "sphinx-copybutton",
 ]

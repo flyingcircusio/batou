@@ -31,9 +31,12 @@ _version = get_version("batou")
 extensions = [
     "sphinx.ext.todo",
     "sphinx.ext.autodoc",
-    "recommonmark",
+    "myst_parser",
     "sphinx_copybutton",
 ]
+
+# The changelog (changes.md) intentionally starts its version sections at H2.
+suppress_warnings = ["myst.header"]
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]
