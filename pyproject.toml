@@ -71,7 +71,7 @@ test = [
 docs = [
   "furo",
   "myst-parser",
-  "sphinx",
+  "sphinx>=8",
   "sphinx-autobuild",
   "sphinx-copybutton",
 ]

@@ -271,7 +271,7 @@ dev = [
 docs = [
     { name = "furo" },
     { name = "myst-parser" },
-    { name = "sphinx" },
+    { name = "sphinx", specifier = ">=8" },
     { name = "sphinx-autobuild" },
     { name = "sphinx-copybutton" },
 ]
