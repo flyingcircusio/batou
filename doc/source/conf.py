@@ -41,7 +41,13 @@ extensions = [
     "sphinx_copybutton",
 ]
 
-# The changelog (changes.md) intentionally starts its version sections at H2.
+# The changelog fragment (CHANGES.md, included by changes.rst under a proper
+# "Changelog" title) starts its version sections at H2. myst parses the
+# included fragment standalone, so every heading triggers a false-positive
+# "myst.header" warning. Suppressing exactly this subtype is unavoidable:
+# scriv always inserts new entries at the top of CHANGES.md, so an H1 there
+# would be buried (and `scriv collect` fails outright if the first heading
+# is not a version).
 suppress_warnings = ["myst.header"]
 
 # The suffix of source filenames.
