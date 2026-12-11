@@ -1160,9 +1160,9 @@ class Attribute(object):
     :type conversion: str, callable
 
     :param default: The default value for the ``Attribute``. When a
-    ``ConfigString`` value is passed then it will expanded, mapped,
-    and passed through the conversion function, depending on the other
-    arguments.
+     ``ConfigString`` value is passed then it will expanded, mapped,
+     and passed through the conversion function, depending on the other
+     arguments.
     :type default: None
 
     :param bool expand: Expand the config string in the context of this

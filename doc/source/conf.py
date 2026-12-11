@@ -12,9 +12,15 @@
 # All configuration values have a default; values that are commented out
 # serve to show the default.
 
+from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as get_version
 
-_version = get_version("batou")
+try:
+    _version = get_version("batou")
+except PackageNotFoundError:
+    # Allow building the docs in environments where batou itself is not
+    # installed.
+    _version = "0.0.0.dev0"
 
 # If extensions (or modules to document with autodoc) are in another directory,
 # add these directories to sys.path here. If the directory is relative to the
@@ -31,12 +37,18 @@ _version = get_version("batou")
 extensions = [
     "sphinx.ext.todo",
     "sphinx.ext.autodoc",
-    "recommonmark",
+    "myst_parser",
     "sphinx_copybutton",
 ]
 
-# Add any paths that contain templates here, relative to this directory.
-templates_path = ["_templates"]
+# The changelog fragment (CHANGES.md, included by changes.rst under a proper
+# "Changelog" title) starts its version sections at H2. myst parses the
+# included fragment standalone, so every heading triggers a false-positive
+# "myst.header" warning. Suppressing exactly this subtype is unavoidable:
+# scriv always inserts new entries at the top of CHANGES.md, so an H1 there
+# would be buried (and `scriv collect` fails outright if the first heading
+# is not a version).
+suppress_warnings = ["myst.header"]
 
 # The suffix of source filenames.
 source_suffix = {
@@ -48,8 +60,8 @@ source_suffix = {
 # The encoding of source files.
 # source_encoding = 'utf-8-sig'
 
-# The master toctree document.
-master_doc = "index"
+# The root document.
+root_doc = "index"
 
 # General information about the project.
 project = "batou"
@@ -104,7 +116,6 @@ pygments_style = "sphinx"
 # The theme to use for HTML and HTML Help pages.  See the documentation for
 # a list of builtin themes.
 html_theme = "furo"
-html_extra_path = ["extra"]
 
 # Theme options are theme-specific and customize the look and feel of a theme
 # further.  For a list of options available for each theme, see the
@@ -196,7 +207,7 @@ latex_elements = {}
 # (source start file, target name, title, author, documentclass
 # [howto/manual]).
 latex_documents = [
-    ("index2", "batou.tex", "batou Documentation", "Christian Theune", "manual")
+    ("index", "batou.tex", "batou Documentation", "Christian Theune", "manual")
 ]
 
 # The name of an image file (relative to this directory) to place at the top of
@@ -223,9 +234,7 @@ latex_documents = [
 
 # One entry per manual page. List of tuples
 # (source start file, name, description, authors, manual section).
-man_pages = [
-    ("index2", "batou", "batou Documentation", ["Christian Theune"], 1)
-]
+man_pages = [("index", "batou", "batou Documentation", ["Christian Theune"], 1)]
 
 # If true, show URL addresses after external links.
 # man_show_urls = False
@@ -237,7 +246,7 @@ man_pages = [
 #  dir menu entry, description, category)
 texinfo_documents = [
     (
-        "index2",
+        "index",
         "batou",
         "batou Documentation",
         "Christian Theune",
@@ -255,3 +264,12 @@ texinfo_documents = [
 
 # How to display URL addresses: 'footnote', 'no', or 'inline'.
 # texinfo_show_urls = 'footnote'
+
+# The matrix.to web app renders its content via JavaScript, so the linkcheck
+# builder cannot find the URL's fragment even though the link works.
+linkcheck_ignore = ["https://matrix.to/#/#batou:matrix.org"]
+
+# The linkcheck builder's default user agent masquerades as an old Firefox
+# browser, which bot-protected hosts (e.g. sourceforge.net, linux.die.net)
+# detect and reject with 403s. Identify ourselves honestly instead.
+user_agent = "batou-docs linkcheck"
