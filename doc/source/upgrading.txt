@@ -136,3 +136,59 @@ one of two ways.
   be used for more concise code (e.g. ``Address``) or for documentation of the
   format for ``environment.cfg``. This way ``expand`` and ``map`` of the string
   will also be done.
+
+The sections below summarize the notable user-facing changes for upgrades
+between newer versions. They are condensed from the changelog -- see the
+:doc:`/changes` page for the complete list.
+
+Updating from 2.3 to 2.4
+========================
+
+2.4 mainly adds features and fixes: a new ``batou.lib.appenv`` component,
+improved provisioning support and various component fixes. No manual upgrade
+steps are required.
+
+Updating from 2.4 to 2.5 / 2.6
+==============================
+
+These releases are mostly incremental: fixes to provisioning (devhost VMs,
+SSH config handling), the git bundle shipping fix, and improved deployment
+log output that shows the reason a line is shown. Notable:
+
+* ``./batou secrets reencrypt`` only re-encrypts secret files whose set of
+  keys changed (introduced in 2.7.0). This allows running reencrypt
+  automatically to pick up keys retrieved from URLs.
+* Local consistency checks (``--local --consistency-only``) got faster by
+  evaluating only one host (2.7.0).
+* Python 3.7 is no longer supported since 2.7.0; use Python 3.8+ (2.7.x).
+
+Updating from 2.7 to 2.8
+========================
+
+2.8 modernizes batou's packaging and secrets handling. Notable changes:
+
+* **Python 3.10 or newer is required.** Support for Python 3.8 and 3.9 was
+  dropped; Python 3.13 and 3.14 are now supported.
+* Dependency management and tool configuration migrated to
+  ``pyproject.toml`` and uv. New projects are bootstrapped with the updated
+  `bootstrap <https://raw.githubusercontent.com/flyingcircusio/batou/main/bootstrap>`_
+  script (appenv/uv based); existing projects continue to work with
+  ``requirements.txt`` / ``./appenv update-lockfile``.
+* Secrets are now de- and encrypted in-process using ``pyrage`` (since 2.8.1):
+  the external ``age`` CLI is no longer needed. Recipients support age
+  (x25519) public keys (``age1...``); age identity files
+  (``AGE-SECRET-KEY-...``) can be used for decryption.
+* ``ssh-rsa`` recipients larger than 4096 bits are no longer supported
+  (since 2.8.1).
+* New ``rsync_path`` and ``remote_rsync_path`` environment options (and a
+  ``rsync_path`` host option) configure the path to the local and remote
+  rsync binaries when using the ``rsync-ext`` repository type.
+* The supervisor component gained a ``python_version`` attribute (default
+  ``3``) so the Python version of the supervisor virtualenv can be set per
+  environment, e.g. ``[component:supervisor] python_version = 3.12``. The
+  pinned zc.buildout version was bumped to 5.1.1.
+* New ``-I`` / ``--ignore`` option for ``batou deploy`` ignores a
+  comma-separated list of hosts without modifying the environment
+  configuration (since 2.8.1).
+* For type-checking batou deployments you can use the separate
+  ``batou-stubs`` package (since 2.8.2b1).
