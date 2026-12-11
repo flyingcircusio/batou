@@ -254,3 +254,12 @@ texinfo_documents = [
 
 # How to display URL addresses: 'footnote', 'no', or 'inline'.
 # texinfo_show_urls = 'footnote'
+
+# The matrix.to web app renders its content via JavaScript, so the linkcheck
+# builder cannot find the URL's fragment even though the link works.
+linkcheck_ignore = ["https://matrix.to/#/#batou:matrix.org"]
+
+# The linkcheck builder's default user agent masquerades as an old Firefox
+# browser, which bot-protected hosts (e.g. sourceforge.net, linux.die.net)
+# detect and reject with 403s. Identify ourselves honestly instead.
+user_agent = "batou-docs linkcheck"
