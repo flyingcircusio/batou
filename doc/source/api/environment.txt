@@ -28,7 +28,7 @@ host_domain
 update_method
     `hg-bundle|hg-pull|git-bundle|git-pull|rsync|rsync-ext`, sets how the remote deployment repository is updated.
 
-    * `rsync`, the default, will rsync the *working copy* to the remote site. This is most useful in combination with the vagrant platform.
+    * `rsync`, the default, will rsync the *working copy* to the remote site, without any repository verification.
     * `rsync-ext` is the same as `rsync`, except that it calls an external rsync binary instead of using the emulation in the Python `execnet` library. This is a drop-in replacement for `rsync`, with the exception that it handles deletion of files in the remote copy of the repository which no longer exist in the local copy.
     * `hg-pull` / `git-pull` use `hg/git clone` and/or `hg/git pull` on the remote site.
     * `hg-bundle` / `git-bundle` will copy the necessary changes as Mercurial/Git bundle, via the batou ssh link.

@@ -190,75 +190,14 @@ deployed and that no action is necessary:
   ignore file.
 
 
-Vagrant and test-kitchen environments (legacy)
-----------------------------------------------
-
-If you would like to deploy a more complex application, that may involve
-a webserver, databases, and other auxiliary services, you may prefer to
-deploy into a virtual machine, instead of deploying those to your local
-work environment.
-
-batou supports deploying into local virtual machines via `Vagrant
-<https://developer.hashicorp.com/vagrant>`_ and `test kitchen
-<https://kitchen.ci>`_ using the ``vagrant`` and ``kitchen`` connect methods.
-batou will bring the machines up (`vagrant up` / `kitchen create`) and connect
-to them for you.
-
-.. note::
-
-  Vagrant- and kitchen-based environments are a **legacy** setup. The example
-  boxes shipped with batou (NixOS 19.03 based) are outdated and the required
-  Vagrant plugins are no longer maintained. For modern setups we recommend
-  using batou's provisioning support instead: managed machines can be created
-  and rebuilt with ``./batou deploy --provision-rebuild`` and the
-  ``fc-nixos-dev-*`` provisioners. See :doc:`advanced` for an overview.
-
-A minimal Vagrant-based environment only needs the connect method and the
-user to deploy as -- batou brings the machine up automatically:
-
-.. code-block:: ini
-  :caption: environments/vagrant/environment.cfg
-
-  [environment]
-  connect_method = vagrant
-  update_method = rsync
-  service_user = vagrant
-
-  [hosts]
-  default = tick
-
-The deployment is invoked like any other deployment:
-
-.. code-block:: console
-
-  $ ./batou deploy vagrant
-
-Similarly, you can deploy into VMs that were set up by the test kitchen
-integration testing tool:
-
-.. code-block:: ini
-  :caption: environments/kitchen/environment.cfg
-
-  [environment]
-  connect_method = kitchen
-  update_method = rsync
-  service_user = vagrant
-
-  [hosts]
-  tick-ubuntu-1604 = tick
-
-.. code-block:: console
-
-  $ ./batou deploy kitchen
-
-
 Remote environments
 -------------------
 
 To deploy your application into a production environment you will typically
-use SSH to log in to the remote servers. This works similar to Vagrant
-environments. To try this out, you will have to replace the host name you
-see here, with a host that you have access to.
+use SSH to log in to the remote servers. batou connects to each host via SSH
+and transfers the deployment repository to the remote host. To try this out,
+you will have to replace the host name you see here, with a host that you
+have access to.
 
 .. note::
 
