@@ -11,7 +11,7 @@ You can use it to manage files, directories, and symlinks, and you can specify
 content (literally or as Jinja templates). You can also manage the Unix
 attributes and control whether leading directories should be managed or not.
 
-.. _`Puppet`: http://docs.puppetlabs.com/puppet/
+.. _`Puppet`: https://help.puppet.com/core/8/content/puppetcore/puppet_index.htm
 
 The most basic usage is simply:
 
@@ -181,7 +181,7 @@ parameters are supported:
     Only for tar archives: number of directories contained in the archive to
     strip off (see the `tar documentation`_ for details) [Default: 0]
 
-.. _`tar documentation`: https://www.gnu.org/software/tar/manual/html_node/transform.html#SEC113
+.. _`tar documentation`: https://www.gnu.org/software/tar/manual/html_node/transform.html#index-strip_002dcomponents
 
 
 VFS mapping (TODO)

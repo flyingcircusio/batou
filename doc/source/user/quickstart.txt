@@ -188,7 +188,7 @@ a webserver, databases, and other auxiliary services, you may prefer to
 deploy into a virtual machine, instead of deploying those to your local
 work environment.
 
-For this, batou supports `Vagrant <http://vagrantup.com>`_. Once you have
+For this, batou supports `Vagrant <https://developer.hashicorp.com/vagrant>`_. Once you have
 Vagrant (and VirtualBox) installed, place a `Vagrantfile` directory in
 your batou project:
 

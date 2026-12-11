@@ -216,8 +216,8 @@ Resources
 
 Presentations from conferences:
 
-* `EuroPython 2013 - batou (talk slides) <http://www.slideshare.net/theuni/batou-multicomponenthostenvironment-deployment>`_
-* `PyConDE 2013 - batou (talk video, German) <ttp://pyvideo.org/video/2436/batou-multicomponenthostenvironment-depl>`_
+* `EuroPython 2013 - batou (talk slides) <https://www.slideshare.net/slideshow/batou-multicomponenthostenvironment-deployment/23861672>`_
+* `PyConDE 2013 - batou (talk video, German) <https://pyvideo.org/video/2436/batou-multicomponenthostenvironment-depl/>`_
 
 .. |build-status| image:: https://img.shields.io/travis/flyingcircusio/batou
 

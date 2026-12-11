@@ -31,7 +31,7 @@ batou supports downloading files via HTTP(S) or FTP, for example:
     format ``algorithm:value``, where ``algorithm`` must be a function of the
     `hashlib`_ stdlib module.
 
-.. _`hashlib`: http://docs.python.org/2/library/hashlib.html
+.. _`hashlib`: https://docs.python.org/3/library/hashlib.html
 
 .. py:attribute:: target
 
