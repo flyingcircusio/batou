@@ -1,0 +1,81 @@
+MySQL
+-----
+
+The mysql components manage MySQL/MariaDB databases, users and grants by
+running SQL statements through the ``mysql`` client.
+
+All components share these settings:
+
+``admin_user``
+    The MySQL admin user used to connect. [Default: ``root``]
+
+``admin_password``
+    The admin user's password. Pass the special sentinel
+    ``batou.lib.mysql.USE_SUDO`` to authorise via ``sudo -u mysql``
+    instead of a password (as used on the Flying Circus platform).
+
+``hostname`` / ``port``
+    Connect to a different MySQL server.
+    [Defaults: local socket]
+
+.. py:class:: batou.lib.mysql.Command(statement)
+
+    Run an SQL statement. The statement is idempotent only if you also
+    provide ``unless`` -- a query that returns output when the target state
+    has been reached; if it returns no output, ``statement`` is executed.
+
+    .. py:attribute:: db
+
+        The database to run the statement against. [Default: ``mysql``]
+
+.. py:class:: batou.lib.mysql.Database(database)
+
+    Create a database if it does not exist yet (2.8.0: existing databases
+    are no longer touched, which avoids stalling on long-running
+    connections).
+
+    .. py:attribute:: charset
+
+        Default character set. [Default: ``UTF8``]
+
+    .. py:attribute:: base_import_file
+
+        Path to an SQL file to import into the database right after
+        creating it (only when the database is new).
+
+.. py:class:: batou.lib.mysql.User(user)
+
+    Create a MySQL user and set its password if it does not exist yet.
+
+    .. py:attribute:: password
+
+        The user's password (**required**, typically a secret).
+
+    .. py:attribute:: allow_from_hostname
+
+        The host the user may connect from. [Default: ``localhost``]
+
+.. py:class:: batou.lib.mysql.Grant(grant_db)
+
+    Grant all privileges on ``grant_db``.* to ``user`` connecting from
+    ``allow_from_hostname``.
+
+Example::
+
+    from batou.component import Component
+    from batou.lib.mysql import Database, User, Grant
+
+    class DB(Component):
+
+        def configure(self):
+            self += Database('myapp', admin_password=self.password)
+            self += User(
+                'myapp',
+                password=self.password,
+                allow_from_hostname='%',
+                admin_password=self.password)
+            self += Grant(
+                'myapp.*',
+                user='myapp',
+                allow_from_hostname='%',
+                admin_password=self.password)
