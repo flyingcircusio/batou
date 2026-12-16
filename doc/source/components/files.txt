@@ -184,7 +184,16 @@ parameters are supported:
 .. _`tar documentation`: https://www.gnu.org/software/tar/manual/html_node/transform.html#index-strip_002dcomponents
 
 
-VFS mapping (TODO)
-~~~~~~~~~~~~~~~~~~
+VFS mapping
+~~~~~~~~~~~
 
-XXX writeme
+All file components apply batou's *VFS mapping* to the paths they manage:
+``File``, ``Directory`` and friends pass their paths through
+``Component.map()`` before touching them. Without further configuration the
+mapping is the identity function (paths pass through unchanged).
+
+You can activate a mapping by choosing a *sandbox* in the ``[vfs]`` section
+of the environment configuration -- see the "VFS mapping" section in
+:doc:`/user/advanced` for the available sandboxes (``Developer`` for
+redirecting absolute paths into the deployment's work directory tree, and
+``Map`` for explicit prefix rewrite rules).
