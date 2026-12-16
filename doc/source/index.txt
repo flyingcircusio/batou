@@ -135,6 +135,8 @@ This part of the documentation, begins with some background information about ba
    user/quickstart
    user/advanced
    user/age
+   user/provisioning
+   user/migrate
 
 Reference: Command line interface
 ---------------------------------

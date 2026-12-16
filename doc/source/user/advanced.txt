@@ -220,9 +220,14 @@ the environment configuration. There are three ways to do this:
 Hosts ignored via the command line have to exist in the environment --
 batou will refuse to deploy when you try to ignore an unknown host.
 
-There is no equivalent switch to skip *individual components*: create
-a separate environment with a reduced component assignment instead (this
-also keeps your intent visible in the repository).
+Components can be skipped per host the same way: prefix the component with
+``!`` in the components list -- it will be neither configured nor deployed
+there::
+
+    [host:test01]
+    components = app, !supervisor
+
+batou reports skipped components in the deployment output.
 
 
 Events
