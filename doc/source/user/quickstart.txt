@@ -205,6 +205,9 @@ have access to.
   :any:`installation requirements <install>` requirements for remote hosts
   are satisfied!
 
+If you do not want to set up machines by hand at all, batou can also
+*provision* development machines for you -- see :doc:`/user/provisioning`.
+
 Let's add a third environment that uses SSH to connect and rsync
 to ensure that our batou project gets synced. We do not specify the user to
 deploy to, which means batou will use whatever your SSH configuration is set
@@ -509,6 +512,11 @@ final file then looks like this:
 
   [component:tick]
   database_password = AfMhV3EDznGbNnzVdxE8
+
+Secrets files can also override *host* data using ``[host:<hostname>]``
+sections: keys prefixed with ``data-`` become available as
+``self.host.data['name']``, just like the ``data-`` host options described
+in :doc:`advanced` -- but encrypted.
 
 To finish, save the file and exit your editor. batou will be careful not to
 leave any unencrypted copy of the file around so you do not accidentally check
@@ -1136,6 +1144,13 @@ the release cycle:
   =================================== Summary ====================================
   Consistency check took total=0.13s
   ========================== CONSISTENCY CHECK FINISHED ==========================
+
+Add ``-L`` (``--local``) to check or predict using your local machine's
+state only, without connecting to the remote hosts:
+
+.. code-block:: console
+
+  $ ./batou deploy -c -L production
 
 If the check fails you get the error message that you would otherwise have
 gotten when running the deployment for real:
