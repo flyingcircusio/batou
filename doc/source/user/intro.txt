@@ -11,7 +11,7 @@ batou was developed with a number of ideas in mind:
   your application the version of Python that batou runs on is independent
   of the version of Python your application runs with.
 * We expect little from the remote environments
-  regarding software dependencies: Python 3.5+, OpenSSH, and rsync, Mercurial
+  regarding software dependencies: Python 3.10+, OpenSSH, and rsync, Mercurial
   or git are sufficient.
 * batou does not become an active component during your
   application's runtime. batou automates what a sysadmin would do -- in a

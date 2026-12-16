@@ -6,21 +6,22 @@ General options
 
 .. code-block:: console
 
-  usage: batou [-h] [-d] {deploy,secrets,init} ...
+  usage: batou [-h] [-d] {deploy,secrets,migrate} ...
 
-  batou v2.0b12: multi-(host|component|environment|version|platform) deployment
+  batou v2.8.2b2.dev0: multi-(host|component|environment|version|platform)
+  deployment
 
   positional arguments:
-    {deploy,secrets,init}
-      deploy              Deploy an environment.
-      secrets             Manage encrypted secret files. Relies on age (or GPG)
-                          being installed and configured correctly.
-      migrate             Migrate the configuration to be compatible with the
-                          batou version used. Requires to commit the changes
-                          afterwards. Might show some additional upgrade steps
-                          which cannot be performed automatically.
+    {deploy,secrets,migrate}
+    deploy              Deploy an environment.
+    secrets             Manage encrypted secret files. Relies on age (or GPG)
+                        being installed and configured correctly.
+    migrate             Migrate the configuration to be compatible with the
+                        batou version used. Requires to commit the changes
+                        afterwards. Might show some additional upgrade steps
+                        which cannot be performed automatically.
 
-  optional arguments:
+  options:
     -h, --help            show this help message and exit
     -d, --debug           Enable debug mode. (default: False)
 
@@ -30,14 +31,14 @@ batou deploy
 
 .. code-block:: console
 
-  usage: batou deploy [-h] [-p PLATFORM] [-t TIMEOUT] [-D] [-c] [-P] [-L] [-j JOBS]
-                      [-I IGNORE_HOSTS] [--provision-rebuild]
+  usage: batou deploy [-h] [-p PLATFORM] [-t TIMEOUT] [-D] [-c] [-P] [-L]
+                      [-j JOBS] [-I IGNORE_HOSTS] [--provision-rebuild]
                       environment
 
   positional arguments:
     environment           Environment to deploy.
 
-  optional arguments:
+  options:
     -h, --help            show this help message and exit
     -p PLATFORM, --platform PLATFORM
                           Alternative platform to choose. Empty for no platform.
@@ -65,20 +66,36 @@ batou deploy
     --provision-rebuild   Rebuild provisioned resources from scratch. DANGER:
                           this is potentially destructive.
 
+batou migrate
+-------------
+
+Migrates the deployment configuration to be compatible with the batou version
+used. Commit the resulting changes afterwards.
+
+.. code-block:: console
+
+  usage: batou migrate [-h] [--bootstrap]
+
+  options:
+    -h, --help   show this help message and exit
+    --bootstrap  Used internally when bootstrapping a new batou project.
+
 batou secrets edit
 ------------------
 
 .. code-block:: console
 
-    usage: batou secrets edit [-h] [--editor EDITOR] environment
+  usage: batou secrets edit [-h] [--editor EDITOR] environment [edit_file]
 
-    positional arguments:
-      environment           Environment to edit secrets for.
+  positional arguments:
+    environment           Environment to edit secrets for.
+    edit_file             Sub-file to edit. (i.e.
+                          secrets/{environment}-{subfile}
 
-    optional arguments:
-      -h, --help            show this help message and exit
-      --editor EDITOR, -e EDITOR
-                            Invoke EDITOR to edit (default: $EDITOR or vi)
+  options:
+    -h, --help            show this help message and exit
+    --editor EDITOR, -e EDITOR
+                          Invoke EDITOR to edit (default: $EDITOR or vi)
 
 batou secrets summary
 ---------------------
@@ -87,10 +104,10 @@ Show an overview of which users have access to what encrypted secrets.
 
 .. code-block:: console
 
-    usage: ./batou secrets summary [-h]
+  usage: batou secrets summary [-h]
 
-    optional arguments:
-      -h, --help  show this help message and exit
+  options:
+    -h, --help  show this help message and exit
 
 Example:
 
@@ -117,48 +134,51 @@ batou secrets add
 
 .. code-block:: console
 
-    usage: batou secrets add [-h] [--environments ENVIRONMENTS] keyid
+  usage: batou secrets add [-h] [--environments ENVIRONMENTS] keyid
 
-    positional arguments:
-      keyid                 The user's key ID or email address
+  positional arguments:
+    keyid                 The user's key ID or email address
 
-    optional arguments:
-      -h, --help            show this help message and exit
-      --environments ENVIRONMENTS
-                            The environments to update. Update all if not
-                            specified.
+  options:
+    -h, --help            show this help message and exit
+    --environments ENVIRONMENTS
+                          The environments to update. Update all if not
+                          specified.
 
 batou secrets remove
 --------------------
 
 .. code-block:: console
 
-    usage: batou secrets remove [-h] [--environments ENVIRONMENTS] keyid
+  usage: batou secrets remove [-h] [--environments ENVIRONMENTS] keyid
 
-    positional arguments:
-      keyid                 The user's key ID or email address
+  positional arguments:
+    keyid                 The user's key ID or email address
 
-    optional arguments:
-      -h, --help            show this help message and exit
-      --environments ENVIRONMENTS
-                            The environments to update. Update all if not
-                            specified.
+  options:
+    -h, --help            show this help message and exit
+    --environments ENVIRONMENTS
+                          The environments to update. Update all if not
+                          specified.
 
 batou secrets reencrypt
 -----------------------
 
 Re-encrypt all secrets with the current set of keys. This is useful when
-you want to update the set of public keys fetched from a key server.
+you want to update the set of public keys fetched from a key server. By
+default, secret files whose set of keys has not changed are left untouched;
+use ``--force`` to re-encrypt them anyway.
 
 .. code-block:: console
 
-    usage: batou secrets reencrypt [-h] [--environments ENVIRONMENTS]
+  usage: batou secrets reencrypt [-h] [--environments ENVIRONMENTS] [-f]
 
-    optional arguments:
-      -h, --help            show this help message and exit
-      --environments ENVIRONMENTS
-                            The environments to update. Update all if not
-                            specified.
+  options:
+    -h, --help            show this help message and exit
+    --environments ENVIRONMENTS
+                          The environments to update. Update all if not
+                          specified.
+    -f, --force           Force re-encryption even if keys have not changed.
 
 batou secrets decrypttostdout
 -----------------------------
@@ -175,13 +195,14 @@ You can set up the command withing your project like this:
     echo "*.age-diffable diff=batou" >> .gitattributes
 
 This only works if your batou binary is in the root of your git project.
+
 .. code-block:: console
 
-    usage: batou secrets decrypttostdout [-h] file
+  usage: batou secrets decrypttostdout [-h] file
 
-    positional arguments:
-      file        The secret file to decrypt, should be contained in an
-                  environment.
+  positional arguments:
+    file        The secret file to decrypt, should be contained in an
+                environment.
 
-    optional arguments:
-      -h, --help  show this help message and exit
+  options:
+    -h, --help  show this help message and exit
