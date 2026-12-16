@@ -1,0 +1,71 @@
+Nagios checks
+-------------
+
+The nagios components declare monitoring checks and generate the
+configuration snippets for the Nagios server and NRPE clients. The declared
+services collect themselves per host -- you add a ``NagiosServer`` or
+``NRPEHost`` component once per host to generate the configuration.
+
+.. code-block:: python
+
+    from batou.component import Component
+    from batou.lib.nagios import Service, NagiosServer
+
+
+    class Monitoring(Component):
+
+        def configure(self):
+            self += Service(
+                'HTTP status',
+                command='check_http',
+                args='--url=/healthz',
+                contact_groups='ops')
+            self += NagiosServer()
+
+.. py:class:: batou.lib.nagios.Service(description)
+
+    Declare a Nagios check executed from the Nagios server.
+
+    .. py:attribute:: command
+
+        Path to the check executable (**required**). Relative paths are
+        resolved against the component directory.
+
+    .. py:attribute:: args
+
+        Arguments for the check command.
+
+    .. py:attribute:: notes_url, servicegroups, contact_groups
+
+        Passed through to the generated Nagios configuration.
+        ``contact_groups`` accepts a string or a list.
+        [``servicegroups`` default: ``direct``]
+
+    .. py:attribute:: depend_on
+
+        List of ``(host_object, check_description)`` tuples this check
+        depends on.
+
+.. py:class:: batou.lib.nagios.NRPEService(description)
+
+    Declare a check executed via NRPE on the target host. The ``name``
+    attribute defaults to the lowercased description with spaces replaced
+    by underscores; the check command becomes ``check_nrpe!<name>``.
+
+The ``ServiceCheck(description, nrpe=False, ...)`` factory function creates
+a ``Service`` or ``NRPEService`` depending on the ``nrpe`` flag.
+
+.. py:class:: batou.lib.nagios.NagiosServer
+
+    Generate ``nagios-server-<service_user>.cfg`` from all ``Service``
+    components in the environment (needs to be copied to the Nagios
+    server).
+
+    .. py:attribute:: static
+
+        Additional static content appended to the generated file.
+
+.. py:class:: batou.lib.nagios.NRPEHost
+
+    Generate ``/etc/nagios/nrpe/local/<service_user>.cfg`` from all
+    ``NRPEService`` components on this host.

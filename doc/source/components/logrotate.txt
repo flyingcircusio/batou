@@ -1,0 +1,45 @@
+Logrotate
+---------
+
+The logrotate components manage rotated logs for files created by other
+components on the same host, using the system ``logrotate`` tool.
+
+.. code-block:: python
+
+    from batou.component import Component
+    from batou.lib.logrotate import Logrotate, RotatedLogfile
+
+
+    class App(Component):
+
+        def configure(self):
+            self += RotatedLogfile(
+                'app.log',
+                prerotate='systemctl stop app',
+                postrotate='systemctl start app')
+            self += Logrotate()
+
+.. py:class:: batou.lib.logrotate.RotatedLogfile(path)
+
+    Register ``path`` (relative paths are resolved against the component's
+    work directory, then VFS-mapped) for rotation.
+
+    .. py:attribute:: args
+
+        Comma-separated list of logrotate directives for this file
+        (e.g. ``weekly, compress, rotate 10``).
+
+    .. py:attribute:: prerotate / postrotate
+
+        Commands to run before/after rotating this file.
+        [Defaults: ``None``]
+
+.. py:class:: batou.lib.logrotate.Logrotate
+
+    Render ``logrotate.conf`` from all ``RotatedLogfile`` components on
+    this host.
+
+    .. py:attribute:: common_config
+
+        Global logrotate configuration prepended to the generated file.
+        [Default: ``b""``]

@@ -1,0 +1,59 @@
+Cron jobs
+---------
+
+The cron components manage a user's crontab. ``CronTab`` collects all
+``CronJob`` components on the same host and ``InstallCrontab`` installs the
+resulting crontab via the ``crontab`` command (platform-specific variants
+exist for Flying Circus and Debian systems).
+
+.. code-block:: python
+
+    from batou.component import Component
+    from batou.lib.cron import CronJob, CronTab
+
+
+    class App(Component):
+
+        def configure(self):
+            self += CronJob(
+                '/usr/local/bin/cleanup.sh',
+                timing='0 4 * * *',
+                logger='cleanup')
+            self += CronTab(mailto='ops@example.com')
+
+.. py:class:: batou.lib.cron.CronJob(command)
+
+    Declare a cron job. Add it to a component on the same host as a
+    ``CronTab``.
+
+    .. py:attribute:: timing
+
+        The cron timing specification (e.g. ``0 4 * * *``).
+        (**required**)
+
+    .. py:attribute:: args
+
+        Additional arguments appended to the command. [Default: ``''``]
+
+    .. py:attribute:: logger
+
+        Pipe the job's output through ``logger -t <logger>``.
+        [Default: ``None``]
+
+.. py:class:: batou.lib.cron.CronTab
+
+    Render the crontab file from all ``CronJob`` components on this host.
+
+    .. py:attribute:: mailto
+
+        Set ``MAILTO`` in the crontab. [Default: ``None``]
+
+    .. py:attribute:: purge
+
+        Expect an *empty* crontab: fails the deployment if cron jobs are
+        found. [Default: ``False``]
+
+    .. py:attribute:: env
+
+        Dictionary of additional environment variables set in the crontab.
+        [Default: ``{}``]
