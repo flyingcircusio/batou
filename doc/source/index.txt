@@ -137,6 +137,7 @@ This part of the documentation, begins with some background information about ba
    user/age
    user/provisioning
    user/migrate
+   user/stubs
 
 Reference: Command line interface
 ---------------------------------
