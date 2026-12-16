@@ -44,6 +44,9 @@ Example::
 Adding new migration steps
 --------------------------
 
+See :doc:`/user/migrate` for how the migration machinery is used from a
+deployment's perspective.
+
 * Migration steps are Python modules inside ``src/batou/migrate/migrations``.
 * The name of a new migration step must be an integer number (plus ``.py``
   extension) bigger than any existing one. The already existing ones suggest

@@ -1,0 +1,38 @@
+Upgrading deployment configurations with ``batou migrate``
+===========================================================
+
+batou can automatically migrate deployment configurations when the batou
+version you deploy with changes. Run:
+
+.. code-block:: console
+
+    $ ./batou migrate
+
+batou will apply all pending migration steps to your configuration and
+reports what it changed and what you may need to check manually. **Commit
+the changes afterwards** -- the migration is part of your project history.
+
+New deployments that you bootstrap (e.g. via the ``bootstrap`` script) call
+``./batou migrate --bootstrap`` internally: this marks the freshly created
+configuration as current without running any steps.
+
+How it works
+------------
+
+* The current migration version of your project is stored in
+  ``.batou.json``.
+* Every migration step is a numbered Python module shipped with batou
+  (e.g. ``2300.py`` for a change introduced in batou 2.3). Step names
+  encode the batou version they belong to: the first digit is the major
+  version, the second the minor version.
+* ``./batou migrate`` runs all steps with a version number higher than the
+  one stored in ``.batou.json``, in ascending order.
+* Deployments refuse to run when the configuration version does not match
+  the expected version -- you will see ``Please run './batou migrate'
+  first.`` in that case.
+
+Adding migration steps
+----------------------
+
+If you are a batou developer and want to add a new migration step, see the
+"Adding new migration steps" section in :doc:`/dev/testing`.
