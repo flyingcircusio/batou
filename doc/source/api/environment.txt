@@ -1,11 +1,33 @@
 Environment configuration
 =========================
 
-Component assignment (TODO)
----------------------------
+Component assignment
+--------------------
 
-General parameters (TODO)
--------------------------
+Components are assigned to hosts in the ``[hosts]`` section (all hosts share
+the same settings from the ``[environment]`` section)::
+
+    [hosts]
+    localhost = tick, supervisor
+    test01 = tick
+
+Or in individual ``[host:<name>]`` sections, which additionally allow
+per-host settings::
+
+    [host:test01]
+    components = tick
+    service_user = app
+    ignore = False
+
+The component list syntax is ``[!]component[:feature]``:
+
+* Prefixing a component with ``!`` ignores it on this host -- it is neither
+  configured nor deployed there.
+* The ``:feature`` suffix sets ``features`` on the component (a list of
+  strings) which the component can use to customize its behaviour.
+
+General parameters
+------------------
 
 General environment parameters are set in the ``[environment]`` config section.
 Example::
@@ -25,6 +47,11 @@ host_domain
     All hosts in the ``[hosts]`` section are postfixed with this domain. This
     is handy do make the host/component assignment less verbose
 
+connect_method
+    How batou connects to the hosts: ``ssh`` (the default), ``local``
+    (deploy on the local machine without SSH), ``vagrant`` or ``kitchen``
+    (bring up and connect to local virtual machines managed by these tools).
+
 update_method
     `hg-bundle|hg-pull|git-bundle|git-pull|rsync|rsync-ext`, sets how the remote deployment repository is updated.
 
@@ -33,6 +60,10 @@ update_method
     * `hg-pull` / `git-pull` use `hg/git clone` and/or `hg/git pull` on the remote site.
     * `hg-bundle` / `git-bundle` will copy the necessary changes as Mercurial/Git bundle, via the batou ssh link.
 
+jobs
+    Number of components deployed in parallel. If unset, deployments run
+    serially. Can be overridden per deployment with the ``-j`` /
+    ``--jobs`` option of ``batou deploy``.
 
 branch
     For remote deployments, use this and only this branch. batou will
@@ -56,6 +87,21 @@ require_sudo
     always be used unconditionally. If set to `False` then `sudo` will
     never be used.
 
+require_v4 / require_v6
+    Whether IP version 4 / version 6 addresses are required when batou
+    resolves host names (``Address`` lookups fail if the required address
+    type is not available). ``require_v4`` defaults to ``True``,
+    ``require_v6`` defaults to ``False``.
+
+repository_url
+    Override the repository URL that ``git-pull``, ``git-bundle``,
+    ``hg-pull`` and ``hg-bundle`` update from. If unset, batou uses the
+    upstream of the local working copy.
+
+repository_root
+    Path to the deployment repository inside your project, if it is not the
+    project root itself. Default: ``.``
+
 rsync_path
 
     Set the name of the external rsync binary executed on the operator's
@@ -70,8 +116,65 @@ remote_rsync_path
     can be overridden on a per-host basis using the `rsync_path` host
     configuration option.
 
-vfs mapping (TODO)
-------------------
+Host settings
+-------------
 
-Root-component attribute overrides (TODO)
-------------------------------------------
+``[host:<name>]`` sections accept the following settings (in addition to
+``components``):
+
+ignore
+    Whether to skip this host for deployments (see above). Can also be set
+    by prefixing the host name with ``!``.
+
+rsync_path
+    Per-host override of ``remote_rsync_path``.
+
+provisioner
+    Name of the provisioner (see `Provisioning`_) that manages this host,
+    or ``none`` to explicitly disable provisioning. If unset, the
+    provisioner named ``default`` is used, if one is configured.
+
+provision-aliases
+    Space-separated list of DNS aliases for a provisioned host.
+
+provision-dynamic-hostname
+    The host name is dynamically assigned by the provisioner (used with
+    Flying Circus dev VMs).
+
+data-<name>
+    Host-specific data, available as ``self.host.data['name']`` in
+    components. See the "Host-specific data" section in
+    :doc:`/user/advanced`.
+
+hostmap.json
+------------
+
+Provisioners may assign dynamic host names. The mapping from the names used
+in your environment configuration to the actual host names is stored in
+``environments/<environment>/hostmap.json`` and loaded automatically when
+present. batou maintains this file during provisioning -- you normally do
+not edit it by hand, but you should commit it so other machines deploy to
+the same hosts.
+
+Provisioning
+------------
+
+Hosts can be managed (created, rebuilt) by *provisioners* configured in
+``[provisioner:<name>]`` sections. See :doc:`/user/provisioning` for the
+supported provisioners and their options.
+
+vfs mapping
+-----------
+
+See the "VFS mapping" section in :doc:`/user/advanced` for rewriting
+absolute paths in the environment configuration.
+
+Root-component attribute overrides
+----------------------------------
+
+``[component:<name>]`` sections set attribute overrides for the root
+component with the given name. They use the same syntax as environment
+overrides elsewhere (including Jinja2 expansion with ``{{component}}`` and
+``{{host}}`` available) and are the same mechanism that secrets files use --
+see the "Overriding configuration per environment" section in the
+:doc:`/user/quickstart`.
