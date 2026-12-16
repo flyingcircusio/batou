@@ -162,6 +162,12 @@ This is the list of components that batou provides -- builtin and through the `b
    components/cmmi.txt
    components/python.txt
    components/services.txt
+   components/appenv.txt
+   components/package.txt
+   components/cron.txt
+   components/logrotate.txt
+   components/nagios.txt
+   components/mysql.txt
 
 
 Reference: Python API
