@@ -2,8 +2,59 @@ In-depth topics
 ===============
 
 
-Writing a custom component (TODO)
----------------------------------
+Writing a custom component
+--------------------------
+
+This section gives an overview of the component lifecycle. The
+:doc:`quickstart` walks you through writing your first components step by
+step; the :doc:`component API reference </api/component>` documents every
+interface in detail.
+
+batou components are Python classes deriving from
+``batou.component.Component``. They live in
+``components/<name>/component.py`` and implement up to three methods:
+
+``configure()``
+    Build the component's model: add sub-components with ``self += ...``,
+    resolve resources, and compute configuration values. This runs during
+    the configuration phase, before any host is touched.
+
+``verify()``
+    Check whether the target state is already reached. Raise
+    ``batou.UpdateNeeded`` (a subclass of ``AssertionError``) if not. A
+    missing/failed check counts as "needs update".
+
+``update()``
+    Move the state you found to the state you want. This only runs when
+    ``verify()`` indicated an update is needed.
+
+During ``verify()`` and ``update()`` batou automatically switches the current
+working directory to the component's work directory and wraps the two calls
+in the component's context manager (see `Component context manager`_ below).
+
+A minimal component looks like this::
+
+    import os.path
+
+    from batou.component import Component
+    from batou.lib.file import File
+
+
+    class MyApp(Component):
+
+        def configure(self):
+            self += File('app.conf', source='app.conf')
+
+        def verify(self):
+            self.assert_file_is_current('app.done', ['app.conf'])
+
+        def update(self):
+            self.cmd('install-app conf=app.conf')
+            self.touch('app.done')
+
+Useful helpers on ``Component`` include ``self.cmd()``, ``self.expand()``,
+``self.touch()``, ``self.assert_cmd()`` and ``self.log()`` -- see the
+:doc:`component API reference </api/component>` for the full list.
 
 Debugging batou runs
 --------------------
@@ -35,7 +86,7 @@ propagated to the remote host.
 Example shell session for debugging using a custom port::
 
   $ REMOTE_PDB_PORT=4445 ./batou deploy dev
-  batou/2.3b2.dev0 (cpython 3.6.15-final0, Darwin 20.6.0 x86_64)
+  batou/2.8.2b2.dev0 (cpython 3.12.16-final0, Darwin 27.2.0 arm64)
   ============================= Preparing ============================
   main: Loading environment `dev`...
   main: Verifying repository ...
@@ -97,7 +148,7 @@ on the remote hosts.
 
     $ ./batou
     Installing sqlalchemy
-    usage: batou [-h] [-d] {deploy,secrets,init,update} ...
+    usage: batou [-h] [-d] {deploy,secrets,migrate} ...
 
 .. note::
 
@@ -106,35 +157,212 @@ on the remote hosts.
    failing. You will see pip complaining in that case.
 
 
-Multiple components in a single component.py (TODO)
----------------------------------------------------
+Multiple components in a single component.py
+--------------------------------------------
+
+batou scans ``components/*/component.py`` and registers **every**
+``Component`` subclass it finds in such a file as a deployable component.
+The component name is the class name in lowercase
+(``batou/component.py:ComponentDefinition``). This means a single file can
+provide multiple components::
+
+    # components/myapp/component.py
+
+    from batou.component import Component
+    from batou.lib.file import File
 
 
-Skipping individual hosts or components when deploying (TODO)
--------------------------------------------------------------
+    class MyApp(Component):
+
+        def configure(self):
+            self += File('app.conf', source='app.conf')
 
 
-Events (TODO)
--------------
+    class MyAppConfig(Component):
+
+        def configure(self):
+            self += File('extra.conf', content='extra = 1')
+
+Both can then be assigned to hosts in the environment configuration::
+
+    [hosts]
+    localhost = myapp, myappconfig
+
+Additionally, all classes from all component files are available through the
+dynamically populated ``batou.c`` module (see
+`Importing components from a different component.py`_ below).
 
 
-Using bundle transfers if the repository server is not reachable from your remote server (TODO)
------------------------------------------------------------------------------------------------
+Skipping individual hosts when deploying
+----------------------------------------
 
-Timeout (TODO)
---------------
+Sometimes you want to leave a host out of a deployment run without editing
+the environment configuration. There are three ways to do this:
+
+* Prefix the host name with ``!`` in the ``[hosts]`` section -- the host is
+  ignored in every deployment::
+
+      [hosts]
+      !maintenance01 = app
+      localhost = app
+
+* Set ``ignore = True`` as a host setting::
+
+      [host:maintenance01]
+      components = app
+      ignore = True
+
+* Pass the ``-I`` / ``--ignore`` option to ``batou deploy`` with a
+  comma-separated list of hosts to ignore for this run only::
+
+      $ ./batou deploy production -I maintenance01
+
+Hosts ignored via the command line have to exist in the environment --
+batou will refuse to deploy when you try to ignore an unknown host.
+
+There is no equivalent switch to skip *individual components*: create
+a separate environment with a reduced component assignment instead (this
+also keeps your intent visible in the repository).
 
 
+Events
+------
 
-VFS mapping for development (TODO)
+Components can react when another component in the same root component tree
+needs an update. This is useful, for example, to stop or restart services
+around the actual update of a dependent component.
+
+You register an event handler by decorating a method with
+``batou.component.handle_event``::
+
+    from batou.component import Component, handle_event
+
+    class MyApp(Component):
+
+        @handle_event("before-update", "*")
+        def notify_about_update(self, component):
+            self.log("Updating because {} changed".format(component))
+
+Currently the only event is ``before-update``: it is triggered for a
+component just before its ``update()`` method would run. In predict-only
+mode (``./batou deploy -P``) handlers are not called -- batou only notes
+that they would trigger.
+
+The second argument selects which components are notified:
+
+``"*"``
+    All components in the same root component tree.
+``"precursor"``
+    All components in the same root component tree that come *before*
+    the updated component in the deployment order.
+
+Handlers are called with the component that is about to be updated. A
+real-world example is the supervisor component, which stops managed
+programs before their dependencies get updated on cold deployments::
+
+    from batou.component import Component, handle_event
+
+    class Program(Component):
+
+        @handle_event("before-update", "precursor")
+        def evade(self, component):
+            ...
+
+
+Using bundle transfers if the repository server is not reachable from your remote server
+----------------------------------------------------------------------------------------
+
+If your remote servers cannot reach the repository server that hosts your
+deployment, you can ship the repository state as *bundles* instead of
+pulling from the central server. Set the environment's ``update_method`` to
+``git-bundle`` or ``hg-bundle``: batou then packages the changes locally,
+transfers them over its SSH connection to the remote host and applies them
+there -- no direct connection from the remote host to your repository server
+is needed.
+
+See the "Using version control to ensure consistent deployments" section in
+the :doc:`quickstart` for a walk-through.
+
+Timeout
+-------
+
+The ``timeout`` environment setting (in seconds, default: 3) is passed to
+the remote deployment run and serves as the default timeout for
+component-level operations (for example the ``Package`` component uses it to
+limit stalling network activity of ``pip``). You can override it for a
+single deployment with ``-t`` / ``--timeout``::
+
+    [environment]
+    timeout = 30
+
+::
+
+    $ ./batou deploy production -t 60
+
+
+VFS mapping
+-----------
+
+Sometimes paths that you configure into files do not match the paths of your
+local development machine. batou's *VFS mapping* can rewrite absolute paths
+transparently: every component can map paths via ``self.map(path)`` (which
+built-in components like ``File`` apply automatically). The mapping is
+configured in the ``[vfs]`` section of the environment configuration by
+choosing a *sandbox*::
+
+    [vfs]
+    sandbox = Developer
+
+``Developer``
+    Maps absolute paths below the component work directory tree: a path like
+    ``/etc/myapp.conf`` ends up as ``work/_/etc/myapp.conf``. This lets you
+    deploy "system" configurations to your local machine without touching
+    the real system paths. Relative paths are not modified.
+
+``Map``
+    Rewrites absolute paths using explicit prefix rules. Every config key
+    that starts with ``/`` defines a replacement: the key is the path
+    prefix, the value the replacement prefix. Rules are matched longest
+    prefix first::
+
+        [vfs]
+        sandbox = Map
+        /etc/myapp = /opt/myproject/etc/myapp
+        /var/lib/myapp = /opt/myproject/var/lib
+
+Without a ``[vfs]`` section no mapping happens and ``self.map(path)``
+returns the path unchanged.
+
+
+Extended service discovery options
 ----------------------------------
 
-VFS mapping with explicit rewrite rules (TODO)
-----------------------------------------------
+The ``provide()`` / ``require()`` API accepts additional options beyond the
+basic key-based lookup shown in the quickstart:
 
+``require(key, host=...)``
+    Only consider resources provided by components on the given host.
 
-Extended service discovery options (TODO)
------------------------------------------
+``require(key, strict=False)``
+    Do not raise an error when no matching resource was provided; return an
+    empty list instead.
+
+``require(key, reverse=True)``
+    Reverse the deployment dependency: by default the requiring component is
+    deployed *after* the providing one. With ``reverse=True`` the providing
+    component is deployed *after* the requiring one.
+
+``require(key, dirty=True)``
+    Do not reconfigure this component when the list of provided resources
+    changes later. **Use with highest caution** -- this can leave your
+    component's configuration incomplete, but helps breaking dependency
+    cycles.
+
+``require_one(key, ...)``
+    Like ``require()``, but returns a single value instead of a list and
+    raises an error unless exactly one resource matches.
+
+All of these also apply to ``require_one()``.
 
 
 Platform-specific components
@@ -236,17 +464,96 @@ The overrides support IPv4 and IPv6. You should only set one IP address per type
 .. NOTE:: You *cannot* override the addresses of the configured hosts. The SSH connection will always use genuine name resolving.
 
 
-context manager (TODO)
-----------------------
-
-last_updated (TODO)
--------------------
-
-prepare, ``|=``, ``component._`` (TODO)
----------------------------------------
-
-workdir overriding (TODO)
+Component context manager
 -------------------------
+
+Components are context managers: batou enters the component's context right
+before ``verify()`` is called and leaves it after ``update()`` ran (or right
+after ``verify()`` if no update was needed). Override ``__enter__()`` and
+``__exit__()`` to perform potentially expensive or stateful setup and
+teardown actions -- for example mounting a volume::
+
+    class ManagedVolume(Component):
+
+        def __enter__(self):
+            self.cmd('mount-volume {}'.format(self.volume))
+
+        def __exit__(self, type, value, tb):
+            self.cmd('umount-volume {}'.format(self.volume))
+
+Note that ``__enter__()``/``__exit__()`` also wrap runs in predict-only
+mode -- do not perform actions that actually change state there.
+
+
+Component age: ``last_updated()``
+---------------------------------
+
+A component can implement ``last_updated()`` to report when it was last
+updated (a timestamp as seconds since epoch, local time). This is optional:
+by default components do not provide age information.
+
+Other components can use this information to decide whether they need to
+update themselves, together with ``self.assert_file_is_current()``::
+
+    class MyLoader(Component):
+
+        def last_updated(self):
+            return os.path.getmtime('data.pkl')
+
+    class MyApp(Component):
+
+        def configure(self):
+            self.loader = MyLoader()
+            self += self.loader
+
+        def verify(self):
+            self.assert_no_changes()
+            self.assert_file_is_current('app.done', [self.loader])
+
+``assert_file_is_current()`` compares the age of a reference file against
+the requirements; ``assert_no_changes()`` asserts that neither this
+component nor any sub-component required an update during this run.
+
+
+``prepare()``, ``|=``, and ``component._``
+------------------------------------------
+
+``self += component`` does two things: it *prepares* the component (calls
+``prepare()``, which sets parent and work directory, applies environment
+overrides, and runs ``configure()`` in the component definition directory)
+and adds it to the sub-components to be deployed.
+
+Sometimes you want to configure a component in your component's context
+*without* deploying it as a sub-component -- for example to compute values,
+or to prepare a platform-specific variant. This is what ``|=`` does::
+
+    class MyApp(Component):
+
+        def configure(self):
+            self |= MyConfig()
+            # MyConfig.configure() has run now; it is available as self._
+            self.config_path = self._.config_path
+
+``self._`` always refers to the component that was last prepared with
+``|=``. batou itself uses this mechanism for platform-specific components:
+``configure()`` ends by preparing the platform variant into ``self._``.
+
+Components that were prepared through ``|=`` will not be prepared again
+when you later add them with ``+=`` -- a component is only configured once.
+
+
+The component work directory
+----------------------------
+
+Every root component gets its own work directory:
+``work/<root component name>`` below the project directory. Sub-components
+share the work directory of their root. Built-in components treat relative
+destination paths as relative to the work directory, and batou switches the
+current working directory to it while ``verify()`` and ``update()`` run.
+
+The ``workdir`` attribute is read-only -- batou assigns it during
+``prepare()``. The work directory is generated state: add ``work/`` to your
+version control's ignore file.
 
 Importing components from a different component.py
 --------------------------------------------------
