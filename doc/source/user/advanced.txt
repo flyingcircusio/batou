@@ -292,16 +292,25 @@ programs before their dependencies get updated on cold deployments::
             ...
 
 
-Using bundle transfers if the repository server is not reachable from your remote server
-----------------------------------------------------------------------------------------
+Shipping the repository with bundle transfers
+---------------------------------------------
 
-If your remote servers cannot reach the repository server that hosts your
-deployment, you can ship the repository state as *bundles* instead of
-pulling from the central server. Set the environment's ``update_method`` to
-``git-bundle`` or ``hg-bundle``: batou then packages the changes locally,
-transfers them over its SSH connection to the remote host and applies them
-there -- no direct connection from the remote host to your repository server
-is needed.
+The typical way batou ships the deployment repository to remote hosts is a
+*bundle transfer*: set the environment's ``update_method`` to
+``git-bundle`` or ``hg-bundle``. batou packages the repository changes
+locally, transfers them over its own SSH connection to the remote host and
+applies them there -- the remote hosts never need access to your repository
+server, and the transfer is verified against the repository state.
+
+The pull-based alternatives ``git-pull`` and ``hg-pull`` instead run
+``git``/``hg`` on the remote hosts to clone/pull directly from the
+repository server. This requires every deployed host to have network access
+to (and credentials for) the repository server, which is rarely sensible
+for production systems.
+
+``rsync`` (the configuration default) ships the working copy without any
+repository verification -- see the :doc:`/api/environment` documentation of
+``update_method`` for the details.
 
 See the "Using version control to ensure consistent deployments" section in
 the :doc:`quickstart` for a walk-through.
