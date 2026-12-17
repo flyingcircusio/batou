@@ -120,41 +120,59 @@ Sometimes, when writing custom components, you may need additional Python
 packages, for example to configure databases by connecting directly to their
 SQL interface instead of using their command line clients.
 
-You can use additional Python packages by adding a  `requirements.txt` file to your batou project repository:
+You declare the Python packages your deployment needs in your project's
+``pyproject.toml``. Projects bootstrapped with batou 2.8 or newer already
+have one -- it lists ``batou`` (and typically ``batou_ext``) as
+dependencies. Add your own packages there:
 
 .. code-block:: console
 
   $ tree
   .
-  ├── batou
+  ├── appenv
+  ├── batou -> appenv
   ├── components
-  │   └── myapp
-  │       └── component.py
+  │   └── myapp
+  │       └── component.py
   ├── environments
   │   └── local
   │       └── environment.cfg
-  └── requirements.txt
+  ├── pyproject.toml
+  └── uv.lock
 
-.. code-block:: text
-  :caption: requirements.txt
+.. code-block:: toml
+  :caption: pyproject.toml
 
-  sqlalchemy
+  [project]
+  ...
+  dependencies = [
+    "batou",
+    "batou_ext",
+    "sqlalchemy",
+  ]
 
-The next time when you call batou the dependencies will be automatically
-updated. When deploying then the requirements will also be installed
-on the remote hosts.
+Then lock the updated dependencies:
 
 .. code-block:: console
 
-    $ ./batou
-    Installing sqlalchemy
-    usage: batou [-h] [-d] {deploy,secrets,migrate} ...
+  $ ./appenv update-lockfile
+
+and commit ``pyproject.toml`` and ``uv.lock``. The next time you call
+``./batou`` the local environment is synchronized from the lockfile, and
+every remote host installs exactly the same pinned set of packages as part
+of the deployment -- your components can import the packages both locally
+and on the target systems.
 
 .. note::
 
-   batou already provides a number of packages that it depends on.
-   If you create contradicting requirements then this may lead to batou
-   failing. You will see pip complaining in that case.
+   batou itself pins its own dependencies. If your requirements contradict
+   those pins, locking the dependencies will fail with a resolution error.
+
+Older deployments that still use the pip-based appenv flavor declare their
+dependencies in a ``requirements.txt`` file (one requirement per line) and
+use the same ``./appenv update-lockfile`` command, which writes a
+``requirements.lock``. The workflow is identical -- only the file format
+differs.
 
 
 Multiple components in a single component.py
@@ -648,28 +666,40 @@ Another option to share code between different component files is to create a
 custom extension module. This can either be a separate repository like
 `batou_ext <https://github.com/flyingcircusio/batou_ext>`_ or `batou_scm
 <https://github.com/flyingcircusio/batou_scm>`_ but for a light weight start it can be
-included in the deployment repository. Have a look at the ``setup.py`` and
-other files for inspiration.
+included in the deployment repository as a regular Python package with its
+own ``pyproject.toml``.
 
 .. code-block:: console
 
   $ tree
   .
-  ├── batou
+  ├── appenv
+  ├── batou -> appenv
   ├── batou_myapp
-  │   ├── setup.py
-  │   └── src
-  │    └── batou_myapp
-  │        └── utils.py
+  │   ├── pyproject.toml
+  │   └── src
+  │       └── batou_myapp
+  │           └── utils.py
   ├── components
-  │   └── myapp
-  │       └── component.py
+  │   └── myapp
+  │       └── component.py
   ├── environments
   │   └── local
   │       └── environment.cfg
-  ├── requirements.lock
-  └── requirements.txt
+  ├── pyproject.toml
+  └── uv.lock
 
+.. code-block:: toml
+  :caption: batou_myapp/pyproject.toml
+
+  [project]
+  name = "batou-myapp"
+  version = "0.1"
+  dependencies = ["batou"]
+
+  [build-system]
+  requires = ["uv_build"]
+  build-backend = "uv_build"
 
 .. code-block:: python
 
@@ -700,11 +730,27 @@ other files for inspiration.
             """Configure MyApp."""
             self.ip = self.address.ipv4
 
-The ``requirements.txt`` has to be adapted to include the new extension module
-as requirement to be installed directly from source.
+Wire the extension module into the deployment by adding it to the
+dependencies of your project's ``pyproject.toml`` and referencing it as a
+path dependency so uv installs it directly from the repository -- an
+editable installation lets you iterate on the module without reinstalling:
 
-.. code-block:: cfg
+.. code-block:: toml
+  :caption: pyproject.toml (project root)
 
-    # requirements.txt
-    batou==2.3b2
-    -e ./batou_myapp
+  [project]
+  dependencies = [
+    "batou",
+    "batou_myapp",
+  ]
+
+  [tool.uv.sources]
+  batou-myapp = { path = "./batou_myapp", editable = true }
+
+Run ``./appenv update-lockfile`` and commit. The same mechanism works for
+extension modules hosted in separate repositories -- declare them as a
+regular dependency (e.g. from a git URL) instead of a path dependency.
+
+Legacy note: deployments using the pip-based appenv flavor reference local
+extension modules with an ``-e ./batou_myapp`` line in ``requirements.txt``
+instead.
