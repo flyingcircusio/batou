@@ -450,10 +450,10 @@ secrets are an encrypted version of the overrides we have already used: they
 are stored in one file per environment, in the same format as the environment
 configuration, and they control which of your users have access to them.
 
-Since batou 2.8.1 age support is built in: encryption and decryption happen
-in-process via the bundled ``pyrage`` library, so there is no external
-``age`` binary to install. Legacy projects using GPG-encrypted secrets
-(``secrets.cfg.gpg``) continue to work.
+Age is the preferred encryption backend: since batou 2.8.1, encryption and
+decryption happen in-process via the bundled ``pyrage`` library, so there is
+no external ``age`` binary to install. Legacy projects using GPG-encrypted
+secrets (``secrets.cfg.gpg``) continue to work.
 
 The identities used for decryption are managed via the
 ``BATOU_AGE_IDENTITIES`` environment variable; see :doc:`secrets` for details on
@@ -503,14 +503,9 @@ This opens up your preferred editor and provides you with a template file:
   members =
 
 The ``members`` option is used to control who the file will be encrypted for --
-and thus who can decrypt it in the future. You can specify:
-
-* age public keys (``age1...``),
-* SSH public keys (``ssh-ed25519 ...``, ``ssh-rsa ...``), or
-* https URLs pointing to a file of SSH public keys.
-
-In addition to your own key, you will have to add the keys of any of your
-colleagues that should be able to access this file.
+and thus who can decrypt it in the future. Add your own key here as well as
+the keys of any of your colleagues that should be able to access this file;
+the full recipient syntax is documented in :doc:`secrets`.
 
 Adding the database password works similar to the environment overrides. Our
 final file then looks like this:
@@ -524,11 +519,6 @@ final file then looks like this:
 
   [component:tick]
   database_password = AfMhV3EDznGbNnzVdxE8
-
-Secrets files can also override *host* data using ``[host:<hostname>]``
-sections: keys prefixed with ``data-`` become available as
-``self.host.data['name']``, just like the ``data-`` host options described
-in :doc:`advanced` -- but encrypted.
 
 To finish, save the file and exit your editor. batou will be careful not to
 leave any unencrypted copy of the file around so you do not accidentally check
@@ -573,52 +563,10 @@ If you deal with a growing number of environments and users, you can use the
 commands ``batou secrets add`` and ``batou secrets remove`` to manage access
 for users to multiple or all environments quickly.
 
-Storing additional secrets as separate files
---------------------------------------------
-
-Sometimes the way to store secrets as overrides in an INI-style file is inconvenient: larger amounts of data (think SSL or SSH private keys) or
-structured data that is hard to embed syntactically correct in the INI
-format (think YAML).
-
-For that you can split off this data into separate files (you still need to edit the main secrets file to tell batou which keys to encrypt for):
-
-.. code-block:: console
-
-  $ ./batou secrets edit production secretdata.yaml
-
-This opens up your preferred editor and provides you with an empty file that you can edit.
-
-.. code-block:: yaml
-  :caption: environments/production/secret-secretdata.yaml (decrypted)
-
-  -
-    a: 1
-    list: 2
-  -
-    with: 4
-    multiple: 5
-    dicts: 6
-
-batou keeps the file suffix in the temporary file, so that your editor should be showing you appropriate syntax highlighting.
-
-Whenever you edit one of the secret files of an environment all files will be reencrypted to be sure that they are encrypted with a consistent set of keys.
-
-To use those secret files, you can simply retrieve them from the environment object in your deployment code via the `secret_files` dict:
-
-.. code-block:: python
-  :caption: components/myapp/component.py (v5)
-
-  from batou.component import Component
-  from batou.lib.file import File
-
-
-  class Tick(Component):
-
-      def configure(self):
-          self += File(
-            'secrets.yaml',
-            mode="rwxr-xr-x",
-            content=self.environment.secret_files['secretdata.yaml'])
+The :doc:`Managing secrets <secrets>` reference page covers the full
+picture: recipient syntax, encrypted host-data overrides, splitting off
+larger secrets into separate files, access management, backends and key
+setup.
 
 
 Using version control to ensure consistent deployments

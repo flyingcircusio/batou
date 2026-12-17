@@ -2,8 +2,9 @@ User guide
 ==========
 
 Everything you need to create, run, and maintain batou deployments: from
-installing batou and walking through a first deployment to advanced topics
-like provisioning, configuration migrations, and type-checking.
+installing batou and walking through a first deployment to managing secrets,
+advanced topics like provisioning, configuration migrations, and
+type-checking.
 
 .. toctree::
    :maxdepth: 1
@@ -12,8 +13,8 @@ like provisioning, configuration migrations, and type-checking.
    intro
    install
    quickstart
-   advanced
    secrets
+   advanced
    provisioning
    migrate
    stubs
