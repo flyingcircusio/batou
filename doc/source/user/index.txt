@@ -13,7 +13,7 @@ like provisioning, configuration migrations, and type-checking.
    install
    quickstart
    advanced
-   age
+   secrets
    provisioning
    migrate
    stubs
