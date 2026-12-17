@@ -1,10 +1,16 @@
-Nagios checks
--------------
+Service checks
+--------------
 
-The nagios components declare monitoring checks and generate the
-configuration snippets for the Nagios server and NRPE clients. The declared
-services collect themselves per host -- you add a ``NagiosServer`` or
-``NRPEHost`` component once per host to generate the configuration.
+The components in this section *declare* monitoring checks as part of your
+deployment model. Which backend collects and activates these declarations is
+a platform concern:
+
+* batou ships collectors for **Nagios**: ``NagiosServer`` generates the
+  server-side check configuration and ``NRPEHost`` the NRPE client
+  configuration.
+* For NixOS deployments at Flying Circus, `batou_ext
+  <https://github.com/flyingcircusio/batou_ext>`_ provides a **Sensu**
+  platform component that collects the same declarations (see below).
 
 .. code-block:: python
 
@@ -24,7 +30,9 @@ services collect themselves per host -- you add a ``NagiosServer`` or
 
 .. py:class:: batou.lib.nagios.Service(description)
 
-    Declare a Nagios check executed from the Nagios server.
+    Declare a check executed from the central monitoring server: with the
+    Nagios backend via the generated server configuration; with Sensu
+    (``batou_ext``, NixOS/FC) as a standalone check -- see below.
 
     .. py:attribute:: command
 
@@ -39,7 +47,6 @@ services collect themselves per host -- you add a ``NagiosServer`` or
 
         Passed through to the generated Nagios configuration.
         ``contact_groups`` accepts a string or a list.
-        [``servicegroups`` default: ``direct``]
 
     .. py:attribute:: depend_on
 
@@ -69,3 +76,34 @@ a ``Service`` or ``NRPEService`` depending on the ``nrpe`` flag.
 
     Generate ``/etc/nagios/nrpe/local/<service_user>.cfg`` from all
     ``NRPEService`` components on this host.
+
+Monitoring with Sensu via ``batou_ext`` (NixOS/FC)
+++++++++++++++++++++++++++++++++++++++++++++++++++
+
+For NixOS deployments at Flying Circus, `batou_ext
+<https://github.com/flyingcircusio/batou_ext>`_ provides ``SensuChecks``
+(``batou_ext.nix``) -- a substitute for ``NRPEHost`` that turns the declared
+services into standalone Sensu checks. Importing ``batou_ext.nix`` also
+adds the ``name``, ``interval`` and ``cron`` attributes to ``Service``::
+
+    import batou_ext.nix
+
+    from batou.component import Component
+    from batou.lib.nagios import ServiceCheck
+    from batou_ext.nix import SensuChecks
+
+
+    class Monitoring(Component):
+
+        def configure(self):
+            self += ServiceCheck(
+                'HTTP status',
+                name='http',
+                command='check_http',
+                args='--url=/healthz',
+                interval=120)
+            self += SensuChecks()
+
+``SensuChecks`` writes the collected checks to
+``/etc/local/sensu-client/<service_user>-batou.json``. Each check requires
+a ``name`` and either an ``interval`` (seconds) or a ``cron`` specification.
