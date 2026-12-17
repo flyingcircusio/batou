@@ -63,9 +63,9 @@ Using a debugger
 ++++++++++++++++
 
 ``batou`` comes with `remote-pdb <https://pypi.org/project/remote-pdb/>`_
-pre-installed. When running on Python 3.7+ [#]_ you can use ``breakpoint()`` to
-drop into the debugger. You need ``telnet`` or ``netcat`` to connect to the
-hostname and port displayed.
+pre-installed. You can use ``breakpoint()`` to drop into the debugger
+(batou runs on Python 3.10+, so it is always available). You need ``telnet``
+or ``netcat`` to connect to the hostname and port displayed.
 
 If you are using the default configuration, call::
 
@@ -708,5 +708,3 @@ as requirement to be installed directly from source.
     # requirements.txt
     batou==2.3b2
     -e ./batou_myapp
-
-.. [#] On Python 3.6 you have to use ``from remote_pdb import set_trace; set_trace()``.
