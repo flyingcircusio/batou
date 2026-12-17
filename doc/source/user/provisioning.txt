@@ -20,6 +20,26 @@ environment configuration. The ``method`` key selects the provisioner
 implementation::
 
     [provisioner:dev]
+    method = my-provisioner
+    # provisioner-specific options, e.g. target host, resources, ...
+
+    [host:dev-vm-01]
+    components = tick
+    provisioner = dev
+
+Assign the provisioner to hosts with the ``provisioner`` host setting. Use
+``provisioner = none`` to explicitly disable provisioning for a host; if
+unset, a provisioner named ``default`` is used when configured. The
+remaining options of the section are provisioner-specific.
+
+The ``fc-nixos-dev-vm`` provisioner
++++++++++++++++++++++++++++++++++++
+
+Example configuration for a Flying Circus development VM:
+
+::
+
+    [provisioner:dev]
     method = fc-nixos-dev-vm
     host = my-dev-host
     memory = 4G
@@ -29,10 +49,6 @@ implementation::
     [host:dev-vm-01]
     components = tick
     provisioner = dev
-
-Assign the provisioner to hosts with the ``provisioner`` host setting. Use
-``provisioner = none`` to explicitly disable provisioning for a host; if
-unset, a provisioner named ``default`` is used when configured.
 
 Options of the ``fc-nixos-dev-vm`` provisioner:
 
@@ -58,22 +74,22 @@ Options of the ``fc-nixos-dev-vm`` provisioner:
     Whether to update the NixOS channel during provisioning.
     [Default: ``True``]
 
-Provisioning hosts without running the deployment
--------------------------------------------------
-
-Provisioning runs automatically as the second step of every deployment (you
-will see the "Provisioning hosts ..." section in the output). batou
-generates an SSH configuration file ``ssh_config_<environment>`` in your
-project directory that lets you log in to the provisioned machines
-manually::
+Provisioning also generates an SSH configuration file
+``ssh_config_<environment>`` in your project directory that lets you log
+in to the provisioned machine manually::
 
     $ ssh -F ssh_config_myenvironment dev-vm-01
 
-Provisioned host names may be assigned dynamically -- batou records the
-mapping in ``environments/<environment>/hostmap.json`` (see
-:doc:`/api/environment`). Provisioned hosts also register DNS aliases via
-the ``provision-aliases`` host setting (accessed as
-``<alias>.<hostname>.<devhost>``).
+Flying Circus dev VMs usually get their host names assigned dynamically:
+batou records the mapping from the names used in your environment
+configuration to the actual host names in
+``environments/<environment>/hostmap.json`` (see :doc:`/api/environment`)
+-- commit this file so other machines deploy to the same hosts. DNS
+aliases declared via the ``provision-aliases`` host setting are
+registered as ``<alias>.<hostname>.<devhost>`` and resolve to the VM's
+address during deployments (batou overrides name resolution accordingly);
+after provisioning batou summarizes the reachable URLs of the configured
+aliases.
 
 Rebuilding machines
 -------------------
