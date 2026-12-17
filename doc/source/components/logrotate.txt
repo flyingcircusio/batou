@@ -4,6 +4,16 @@ Logrotate
 The logrotate components manage rotated logs for files created by other
 components on the same host, using the system ``logrotate`` tool.
 
+.. note::
+
+    ``Logrotate`` only *generates* the ``logrotate.conf`` file -- it does
+    not activate rotation by itself. Hooking the generated configuration
+    into the platform's logrotate mechanism is done by a *platform
+    component*: on the legacy ``gocept.net`` platform one is built in
+    (``GoceptNetRotatedLogrotate``); for NixOS at Flying Circus use the
+    ``batou_ext`` integration shown below. On other platforms you need to
+    provide your own platform component.
+
 .. code-block:: python
 
     from batou.component import Component
@@ -18,6 +28,46 @@ components on the same host, using the system ``logrotate`` tool.
                 prerotate='systemctl stop app',
                 postrotate='systemctl start app')
             self += Logrotate()
+
+Platform integration
+++++++++++++++++++++
+
+On NixOS hosts at Flying Circus, `batou_ext
+<https://github.com/flyingcircusio/batou_ext>`_ provides the platform
+component ``batou_ext.nix.LogrotateIntegration`` -- registered via the
+``platform`` decorator, so importing ``batou_ext.nix`` is all it takes to
+activate rotation::
+
+    import batou_ext.nix
+
+    from batou.component import Component
+    from batou.lib.logrotate import Logrotate, RotatedLogfile
+
+
+    class App(Component):
+
+        def configure(self):
+            self += RotatedLogfile('app.log')
+            self += Logrotate()
+
+``LogrotateIntegration`` writes the generated configuration to
+``/etc/local/logrotate/<service_user>/batou.conf`` (adapted from
+`batou_ext.nix <https://github.com/flyingcircusio/batou_ext/blob/master/src/batou_ext/nix.py>`_)::
+
+    @batou.component.platform("nixos", batou.lib.logrotate.Logrotate)
+    class LogrotateIntegration(batou.component.Component):
+
+        def configure(self):
+            assert self.environment.service_user, (
+                "Need to set service_user inside environment file."
+            )
+            user = self.environment.service_user
+            user_logrotate_conf = os.path.join(
+                "/etc/local/logrotate", user, "batou.conf"
+            )
+            self += batou.lib.file.File(
+                user_logrotate_conf, content=self.parent.logrotate_conf.content
+            )
 
 .. py:class:: batou.lib.logrotate.RotatedLogfile(path)
 
