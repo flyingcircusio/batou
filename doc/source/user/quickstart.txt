@@ -227,6 +227,14 @@ Here's the full environment configuration:
   [hosts]
   test01 = tick
 
+.. note::
+
+  ``rsync`` ships your local working copy to the host **without repository
+  verification** -- fine for testing and development. For productive
+  deployments batou typically ships the repository as a bundle instead
+  (``update_method = git-bundle`` or ``hg-bundle``); see the
+  `Using version control to ensure consistent deployments`_ section below.
+
 Now, to deploy to the remote host:
 
 .. code-block:: console
