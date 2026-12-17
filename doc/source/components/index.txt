@@ -1,0 +1,24 @@
+Component library
+=================
+
+batou ships a library of ready-made components for common deployment tasks:
+managing files, downloading and building software, Python environments,
+services, and more. Components that are not part of batou itself can be
+found in (or provided through) the `batou_ext
+<https://github.com/flyingcircusio/batou_ext>`_ package.
+
+.. toctree::
+   :maxdepth: 1
+   :hidden:
+
+   files
+   downloads-vcs
+   cmmi
+   python
+   services
+   appenv
+   package
+   cron
+   logrotate
+   nagios
+   mysql
