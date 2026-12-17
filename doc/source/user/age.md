@@ -1,9 +1,10 @@
 # Documentation for batou secrets with age.
 
 Using batou with age as a secrets backend works similar to using batou with
-gpg as before. There is a small format change in the secrets.cfg file, as well
-as renaming the secret files from "secret-*" to "secret-*.gpg" or "secret-*.age"
-for age encrypted secrets.
+gpg as before. The encryption method is encoded in the file names: the
+secrets configuration is stored as `secrets.cfg.gpg` (GPG) or
+`secrets.cfg.age` (age), and additional secret files as `secret-<name>.gpg`
+resp. `secret-<name>.age`.
 
 Secrets are de- and encrypted in-process using the rage library (via the
 `pyrage` Python bindings) - no external `age` CLI needs to be installed.
@@ -42,19 +43,9 @@ GPG is still supported as before.
 On saving a file with changes, the `secret_provider` key will be added to the
 secrets.cfg file. If you do not change the file, the file will not even be re-encrypted.
 
-## Moving a project to the new secrets format
-
-Essentially, you just have to rename the secret files from `secret-*` to `secret-*.gpg`
-as well as renaming the `secrets.cfg` file to `secrets.cfg.gpg`.
-
-Upgrading a project to the new secrets format is done by running `./batou migrate`
-if your batou version supports age secrets. This will append `.gpg` to all existing
-secret files, since only gpg was supported before.
-
-You can still use the gpg encrypted secrets on newer batou versions. In case you
-want to use age encrypted secrets, edit the `secrets.cfg(.gpg)` file using
-`./batou secrets edit` and add the `secret_provider = age` key to the `[batou]`
-section. Once you close the editor, the secrets will be re-encrypted using age.
+Coming from a pre-2.4 project? `./batou migrate` renames your secrets files -- see
+:doc:`the upgrade notes </upgrading>`. To switch an existing project to age, set
+`secret_provider = age` as described above.
 
 ## New environment variables
 
@@ -90,7 +81,3 @@ You need to set up the 1password cli to use the `op` command. See the
 
 If you do not set the `BATOU_AGE_IDENTITY_PASSPHRASE` environment variable, you will
 be prompted for the passphrase on every run of batou that uses age.
-
-## Changes in the project exposed API
-
-No changes

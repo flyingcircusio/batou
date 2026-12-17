@@ -145,8 +145,27 @@ Updating from 2.3 to 2.4
 ========================
 
 2.4 mainly adds features and fixes: a new ``batou.lib.appenv`` component,
-improved provisioning support and various component fixes. No manual upgrade
-steps are required.
+improved provisioning support and various component fixes. It also
+introduces the new secrets backends: `age` support is added alongside the
+existing GPG provider, and the secrets files are renamed to encode the
+encryption method in their file names. Run
+
+.. code-block:: console
+
+    $ ./batou migrate
+
+and batou renames ``secrets.cfg`` to ``secrets.cfg.gpg`` and all
+``secret-*`` files to ``secret-*.gpg`` -- before 2.4 everything was
+encrypted with GPG. The rename is applied automatically, but you need to
+commit the renamed files afterwards. Staying on GPG keeps working on all
+newer versions.
+
+To switch an environment to age, edit its secrets with ``./batou secrets
+edit``, add ``secret_provider = age`` to the ``[batou]`` section and save:
+the secrets are re-encrypted using age, with no manual renaming required.
+Set up your age keys as described in :doc:`/user/age` -- the
+``BATOU_AGE_IDENTITIES`` environment variable selects the identities used
+for decryption.
 
 Updating from 2.4 to 2.5 / 2.6
 ==============================
