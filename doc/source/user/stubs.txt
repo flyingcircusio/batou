@@ -1,0 +1,37 @@
+Type-checking deployments with ``batou-stubs``
+==============================================
+
+*New in batou 2.8.2.*
+
+``batou-stubs`` is a companion package that ships type stubs (PEP 561) for
+batou. Installing it lets type checkers and editors type-check your
+deployment code -- your ``component.py`` files and everything you do with
+the component API.
+
+Installation
+------------
+
+Install the stubs as a development dependency of your *local* environment
+(they are purely a development aid -- nothing is deployed to your remote
+hosts):
+
+.. code-block:: console
+
+    $ uv add --dev batou-stubs
+
+Each ``batou-stubs`` release pins the exact matching batou version, so the
+stubs and the runtime cannot drift apart.
+
+Usage
+-----
+
+No configuration is needed: ``batou-stubs`` is a stub-only package, so
+type checkers automatically resolve ``import batou`` through it. ``ty``
+and ``basedpyright`` pick the stubs up out of the box::
+
+    $ ty check
+    $ basedpyright
+
+This catches, for example, unknown attribute names on components, wrong
+argument types to library components like ``File`` or ``VirtualEnv``, and
+typos in imports of ``batou.lib`` modules -- before you run a deployment.

@@ -51,6 +51,14 @@ If your contribution is rejected, don’t despair! So long as you followed these
 guidelines, you’ll have a much better chance of getting your next contribution
 accepted.
 
+Scope
+~~~~~
+
+We will likely not accept patches that are related to Windows. We are open
+to good arguments, though.
+
+batou is not intended for downstream repackaging.
+
 
 Code Contributions
 ------------------
@@ -121,6 +129,15 @@ and use Sphinx to generate the full suite of documentation.
 When contributing documentation, please attempt to follow the style of the
 documentation files. This means a soft-limit of 79 characters wide in your text
 files and a semi-formal prose style.
+
+Ideas
+-----
+
+* More pre-defined, reusable components are welcome. Check the
+  `batou_ext <https://github.com/flyingcircusio/batou_ext>`_ repository.
+
+* Supporting provisioning for more platforms: batou ships provisioners for
+  Flying Circus dev VMs/containers -- support for other providers is welcome.
 
 Bug Reports
 -----------
