@@ -456,7 +456,7 @@ in-process via the bundled ``pyrage`` library, so there is no external
 (``secrets.cfg.gpg``) continue to work.
 
 The identities used for decryption are managed via the
-``BATOU_AGE_IDENTITIES`` environment variable; see :doc:`age` for details on
+``BATOU_AGE_IDENTITIES`` environment variable; see :doc:`secrets` for details on
 setting up age with batou.
 
 To start managing a secret, first add a new override attribute
