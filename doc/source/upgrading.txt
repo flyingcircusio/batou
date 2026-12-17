@@ -201,7 +201,7 @@ newer versions.
 To switch an environment to age, edit its secrets with ``./batou secrets
 edit``, add ``secret_provider = age`` to the ``[batou]`` section and save:
 the secrets are re-encrypted using age, with no manual renaming required.
-Set up your age keys as described in :doc:`/user/age` -- the
+Set up your age keys as described in :doc:`/user/secrets` -- the
 ``BATOU_AGE_IDENTITIES`` environment variable selects the identities used
 for decryption.
 
