@@ -17,7 +17,11 @@ free to follow along using Mercurial -- batou can handle both.
   $ mkdir myproject
   $ cd myproject
   $ git init
-  $ curl -sL https://raw.githubusercontent.com/flyingcircusio/batou/main/bootstrap | sh
+  $ uvx appenv init --binary batou --dep batou --dep batou_ext --python-version 3.12
+  $ # pin the Python version: set requires-python = ">=3.12,<3.13" in pyproject.toml
+  $ ./appenv update-lockfile
+  $ ./batou migrate --bootstrap
+  $ git add .gitignore pyproject.toml uv.lock batou appenv
   $ git commit -m "Start a batou project."
 
 The project is now initialized and batou is ready to be used.
