@@ -12,9 +12,10 @@ batou will apply all pending migration steps to your configuration and
 reports what it changed and what you may need to check manually. **Commit
 the changes afterwards** -- the migration is part of your project history.
 
-New deployments that you bootstrap (e.g. via the ``bootstrap`` script) call
-``./batou migrate --bootstrap`` internally: this marks the freshly created
-configuration as current without running any steps.
+New deployments run ``./batou migrate --bootstrap`` as part of their initial
+setup (``uvx appenv init`` based projects call it right after creating the
+configuration): this marks the freshly created configuration as current
+without running any steps.
 
 How it works
 ------------
