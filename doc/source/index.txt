@@ -130,14 +130,7 @@ This part of the documentation, begins with some background information about ba
 .. toctree::
    :maxdepth: 2
 
-   user/intro
-   user/install
-   user/quickstart
-   user/advanced
-   user/age
-   user/provisioning
-   user/migrate
-   user/stubs
+   user/index
 
 Reference: Command line interface
 ---------------------------------
@@ -158,17 +151,7 @@ This is the list of components that batou provides -- builtin and through the `b
 .. toctree::
    :maxdepth: 2
 
-   components/files.txt
-   components/downloads-vcs.txt
-   components/cmmi.txt
-   components/python.txt
-   components/services.txt
-   components/appenv.txt
-   components/package.txt
-   components/cron.txt
-   components/logrotate.txt
-   components/nagios.txt
-   components/mysql.txt
+   components/index
 
 
 Reference: Python API
@@ -179,11 +162,7 @@ If you are looking for information on a specific function, class or method, this
 .. toctree::
    :maxdepth: 2
 
-   api/component
-   api/environment
-   api/templates
-   api/utilities
-   api/exceptions
+   api/index
 
 Contributor guide
 -----------------
@@ -192,12 +171,9 @@ If you want to contribute to the project, this part of the documentation is for 
 
 
 .. toctree::
-   :maxdepth: 1
+   :maxdepth: 2
 
-   dev/contributing
-   dev/testing
-   dev/todo
-   dev/authors
+   dev/index
 
 Support
 -------

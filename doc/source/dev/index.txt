@@ -1,0 +1,14 @@
+Contributor guide
+=================
+
+How to set up a development environment for batou itself, run the test
+suite, find out what still needs doing, and contribute code.
+
+.. toctree::
+   :maxdepth: 1
+   :hidden:
+
+   contributing
+   testing
+   todo
+   authors
