@@ -17,33 +17,71 @@ hard to deal with due to its "meta argument parser". New versions of batou will
 automatically bootstrap this into two separate files: `./appenv` and a symlink
 `batou -> appenv`.
 
-To upgrade your project to this schema, follow those steps:
+The current way to set this up -- or to bring an existing project to this
+schema -- is the `appenv package <https://pypi.org/project/appenv/>`_ run
+via ``uvx`` (which ships with `uv <https://docs.astral.sh/uv/>`_; appenv
+itself manages a suitable uv for its operations). For a new project, run:
 
 .. code-block:: console
 
+    $ uvx appenv init --binary batou --dep batou
 
-  $ curl -sL https://raw.githubusercontent.com/flyingcircusio/batou/main/appenv.py -o appenv
-  $ chmod +x appenv
-  $ rm batou
-  $ ln -sf appenv batou
+This creates the ``appenv`` script, the ``batou -> appenv`` symlink, a
+``pyproject.toml`` declaring the ``batou`` dependency and a ``uv.lock``
+locking it (plus a ``.gitignore``). Commit all of these. Use
+``--python-version`` to require a specific minimum Python version if the
+default (3.13) does not fit.
+
+For projects still on the old ``requirements.txt`` schema, convert the
+dependencies first and bring the local script up to date:
+
+.. code-block:: console
+
+    $ uvx appenv migrate
+    $ uvx appenv self-update .
+
+``migrate`` converts your ``requirements.txt`` into a ``pyproject.toml``;
+``self-update`` replaces the local ``appenv`` script with the latest
+version. Afterwards run ``./appenv update-lockfile`` to regenerate the lock
+file with uv.
 
 You can now use the appenv meta commands by calling the appenv utility itself:
 
 .. code-block:: console
 
   $ ./appenv --help
-  usage: appenv [-h] {update-lockfile,init,reset,python,run} ...
+  usage: appenv <COMMAND>
 
-  positional arguments:
-    {update-lockfile,init,reset,python,run}
-      update-lockfile     Update the lock file.
-      init                Create a new appenv project.
-      reset               Reset the environment.
-      python              Spawn the embedded Python interpreter REPL
-      run                 Run a script from the bin/ directory of the virtual env.
+  appenv 2026.7.29
 
-  optional arguments:
+  appenv pins Python packages to exact versions and
+  exposes their binaries via symlinks — one file, no
+  installation step. It lives as a single script in
+  your project. 'init' creates it there — afterwards
+  use ./appenv or generated symlinks directly.
+
+  options:
     -h, --help            show this help message and exit
+    --version             show program's version number and exit
+
+  Commands:
+    Project:
+      init              Create project — interactive, or --binary/--dep.
+      migrate           Convert requirements.txt to pyproject.toml.
+      self-update       Replace the local script with the latest version.
+      update-lockfile   Re-resolve dependencies and write uv.lock.
+
+    Venv:
+      prepare           Create the virtual environment with pinned vers...
+      reset             Delete the venv — next run rebuilds from scratch.
+
+    Tools:
+      python            Run Python in the project venv.
+      run               Run a command in the project venv (delegates to...)
+      uv                Run any uv command with project paths set.
+
+    Debug:
+      version           Show appenv version.
 
 
 batou 1.x to batou 2.x
