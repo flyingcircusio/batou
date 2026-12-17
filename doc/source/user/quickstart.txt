@@ -1222,19 +1222,32 @@ if you expect downtime.
 Updating batou in an existing project
 -------------------------------------
 
-batou is pinned per project through ``requirements.txt``, and the exact set of
-dependencies is locked in ``requirements.lock`` (both managed by the ``appenv``
-bootstrapper). To update batou to a newer version:
+How you update batou depends on how your project declares its dependencies.
+
+Deployments bootstrapped with batou 2.8 or newer use ``pyproject.toml`` and
+``uv.lock``: batou (and everything else your deployment needs) is declared
+in the ``[project]`` ``dependencies`` list, and the exact set of versions is
+locked in ``uv.lock``. To update:
 
 .. code-block:: console
 
-  $ $EDITOR requirements.txt   # set the desired version, e.g.: batou==2.8.2
-  $ ./appenv update-lockfile
-  $ git add requirements.txt requirements.lock
+  $ $EDITOR pyproject.toml     # bump the batou pin, e.g.: batou==2.8.2
+  $ ./appenv update-lockfile   # re-locks the environment (runs `uv lock`)
+  $ git add pyproject.toml uv.lock
   $ git commit -m "Update batou to 2.8.2"
 
-The next time anyone runs ``./batou``, it bootstraps itself into the exact
-version recorded in ``requirements.lock`` -- so your colleagues automatically
-get the new batou version the next time they pull and run ``./batou``.
+``./appenv update-lockfile`` runs ``uv lock``: batou -- locally and on every
+remote host -- is set up from the exact versions recorded in ``uv.lock`` on
+the next ``./batou`` call, so your colleagues automatically get the new
+version the next time they pull and run ``./batou``.
+
+.. note::
+
+   Older deployments use the pip-based appenv flavor: the dependencies are
+   declared in ``requirements.txt`` and pinned into ``requirements.lock``
+   (with the Python version selectable via the
+   ``# appenv-python-preference:`` header). The update flow is the same
+   except that you edit ``requirements.txt`` and commit
+   ``requirements.txt``/``requirements.lock``.
 
 See :doc:`/upgrading` for version-specific upgrade notes.
