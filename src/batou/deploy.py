@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from batou import (
     ConfigurationError,
+    DeploymentError,
     ReportingException,
     SilentConfigurationError,
 )
@@ -99,6 +100,43 @@ class ConfigureErrors(ReportingException):
         return "{} DeploymentError(s): {}".format(
             len(self.errors), ", ".join(str(e) for e in self.errors)
         )
+
+
+class ComponentDeploymentError(DeploymentError):
+    """One or more components failed while being deployed on their host.
+
+    The hosts report the details of such errors while they happen; this
+    exception is the summary that ends the deployment.
+    """
+
+    def __init__(self, errors, not_deployed):
+        super().__init__()
+        self.errors = errors  # [(hostname, component, exception)]
+        self.not_deployed = not_deployed  # [(hostname, component)]
+
+    def __str__(self):
+        return "Component(s) failed during deployment: {}".format(
+            ", ".join(
+                "{} on {}".format(component, hostname)
+                for hostname, component, _ in self.errors
+            )
+        )
+
+    def report(self):
+        for hostname, component, error in self.errors:
+            output.error("Component failed during deployment")
+            output.tabular("Component", component, red=True)
+            output.tabular("Host", hostname, red=True)
+            output.tabular("Cause", str(error), red=True)
+        if self.not_deployed:
+            output.tabular(
+                "Not deployed",
+                ", ".join(
+                    "{} on {}".format(component, hostname)
+                    for hostname, component in self.not_deployed
+                ),
+                red=True,
+            )
 
 
 class Deployment(object):
@@ -278,11 +316,34 @@ class Deployment(object):
         raise ConfigureErrors(merged_errors, all_reporting_hostnames)
 
     def _launch_components(self, todolist):
+        if self.stopping.is_set():
+            # A component failed and the deployment is being stopped: do not
+            # start anything anymore. (#386)
+            return
         for key, info in list(todolist.items()):
             if info["dependencies"]:
                 continue
             del todolist[key]
-            asyncio.ensure_future(self._deploy_component(key, info, todolist))
+            task = self.loop.create_task(
+                self._deploy_component(key, info, todolist)
+            )
+            self.tasks.add(task)
+            task.add_done_callback(self.tasks.discard)
+
+    def _deploy_on_host(self, host, component):
+        # Runs in a worker thread.
+        if self.stopping.is_set():
+            # Another component failed while this one was waiting for a free
+            # job: do not start it anymore.
+            return False
+        try:
+            host.deploy_component(component, self.predict_only)
+        except Exception:
+            # Signal as early as possible: other worker threads may be about
+            # to pick up their next component.
+            self.stopping.set()
+            raise
+        return True
 
     async def _deploy_component(self, key, info, todolist):
         hostname, component = key
@@ -309,9 +370,33 @@ class Deployment(object):
                 "Scheduling component {} ...".format(component),
                 icon="⚪",
             )
-            await self.loop.run_in_executor(
-                None, host.deploy_component, component, self.predict_only
-            )
+            try:
+                deployed = await self.loop.run_in_executor(
+                    None, self._deploy_on_host, host, component
+                )
+            except Exception as e:
+                # The host has already reported the details of the error.
+                self.errors.append((hostname, component, e))
+                output.step(
+                    hostname,
+                    "Component {} failed. Stopping deployment ...".format(
+                        component
+                    ),
+                    icon="🛑",
+                    red=True,
+                )
+                return
+            if not deployed:
+                output.step(
+                    hostname,
+                    "Skipping component {} ... "
+                    "(another component failed)".format(component),
+                    icon="⏭️",
+                    red=True,
+                )
+                return
+
+        self.finished.add(key)
 
         # Clear dependency from todolist
         for other_component in todolist.values():
@@ -321,42 +406,56 @@ class Deployment(object):
         # Trigger start of unblocked dependencies
         self._launch_components(todolist)
 
+    async def _deploy(self, todolist):
+        self._launch_components(todolist)
+        while self.tasks:
+            # Wait for all currently scheduled components. Components that
+            # become schedulable meanwhile are picked up in the next round.
+            done, _ = await asyncio.wait(set(self.tasks))
+            for task in done:
+                # Errors of the deployment loop itself must not go unnoticed.
+                if not task.cancelled():
+                    task.result()
+
     def deploy(self):
         if self.predict_only:
             output.section("Predicting deployment actions")
         else:
             output.section("Deploying")
 
-        with self.timer.step("deploy"):
-            # Pick a reference remote (the last we initialised) that will pass us
-            # the order we should be deploying components in.
-            reference_node = [
-                h for h in list(self.environment.hosts.values()) if not h.ignore
-            ][0]
+        # Pick a reference remote (the last we initialised) that will pass us
+        # the order we should be deploying components in.
+        reference_node = [
+            h for h in list(self.environment.hosts.values()) if not h.ignore
+        ][0]
 
+        with self.timer.step("deploy"):
+            todolist = reference_node.root_dependencies()
+            all_components = set(todolist)
+            self.stopping = threading.Event()
+            self.errors = []
+            self.finished = set()
             self.loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(self.loop)
             self.taskpool = ThreadPoolExecutor(self.jobs)
             self.loop.set_default_executor(self.taskpool)
-            self._launch_components(reference_node.root_dependencies())
+            self.tasks = set()
+            try:
+                self.loop.run_until_complete(self._deploy(todolist))
+            finally:
+                # Relevant if the run gets interrupted (e.g. Ctrl-C): never
+                # start what is still queued and release the loop's resources.
+                self.taskpool.shutdown(wait=False, cancel_futures=True)
+                self.loop.close()
 
-            # asyncio.Task.all_tasks was removed in Python 3.9
-            # but the replacement asyncio.all_tasks is only available
-            # for Python 3.7 and upwards
-            # confer https://docs.python.org/3/whatsnew/3.7.html
-            # and https://docs.python.org/3.9/whatsnew/3.9.html
-            if sys.version_info < (3, 7):
-                all_tasks = asyncio.Task.all_tasks
-            else:
-                all_tasks = asyncio.all_tasks
-
-            def get_pending():
-                return {t for t in all_tasks(self.loop) if not t.done()}
-
-            pending = get_pending()
-            while pending:
-                self.loop.run_until_complete(asyncio.gather(*pending))
-                pending = get_pending()
+            if self.errors:
+                failed = {
+                    (hostname, component)
+                    for hostname, component, _ in self.errors
+                }
+                raise ComponentDeploymentError(
+                    self.errors,
+                    sorted(all_components - self.finished - failed),
+                )
 
     def summarize(self):
         output.section("Summary")

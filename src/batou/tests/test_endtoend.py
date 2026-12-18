@@ -490,3 +490,43 @@ Deployment took total=...s, connect=...s, deploy=...s
 ... DEPLOYMENT PREDICTION (local) FINISHED ...
 """
     )
+
+
+def test_example_errors3_stops_serial_deployment_after_error():
+    """#386: components queued behind a failing one are not deployed."""
+    os.chdir("examples/errors3")
+    shutil.rmtree("work", ignore_errors=True)
+
+    out, _ = cmd("./batou deploy serial", acceptable_returncodes=[1])
+
+    print(out)
+    assert "DEPLOYMENT FAILED (during deploy)" in out
+    assert "🛑 localhost: Component fail failed. Stopping deployment ..." in out
+    assert (
+        "⏭️ localhost: Skipping component late ... "
+        "(another component failed)" in out
+    )
+    assert "Not deployed: late on localhost" in out
+    assert not os.path.exists("work/late/deployed")
+
+
+def test_example_errors3_fails_if_component_scheduled_during_run_fails():
+    """#359: a component that gets scheduled while another one is still
+    being deployed must not be able to fail silently."""
+    os.chdir("examples/errors3")
+    shutil.rmtree("work", ignore_errors=True)
+
+    out, _ = cmd("./batou deploy parallel", acceptable_returncodes=[1])
+
+    print(out)
+    assert "DEPLOYMENT FAILED (during deploy)" in out
+    assert (
+        "🛑 host00: Component failafterfirst failed. "
+        "Stopping deployment ..." in out
+    )
+    assert "Not deployed: never on host00" in out
+    # Was already running on host01 when the error happened: left to finish.
+    assert os.path.exists("work/slow/deployed")
+    assert os.path.exists("work/first/deployed")
+    assert not os.path.exists("work/failafterfirst/deployed")
+    assert not os.path.exists("work/never/deployed")
