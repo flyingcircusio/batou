@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
+from batou import DeploymentError
 from batou.environment import Environment
 from batou.host import Host
 from batou.utils import Timer
@@ -39,6 +40,13 @@ class ConfigureErrors(Exception):
     def __init__(self, errors: list[tuple[set[str], set[str] | None, Exception]], all_reporting_hostnames: set[str]) -> None: ...
     def report(self) -> str: ...
 
+class ComponentDeploymentError(DeploymentError):
+    errors: list[tuple[str, str, Exception]]
+    not_deployed: list[tuple[str, str]]
+
+    def __init__(self, errors: list[tuple[str, str, Exception]], not_deployed: list[tuple[str, str]]) -> None: ...
+    def report(self) -> None: ...
+
 class Deployment:
     environment: Environment
     dirty: bool
@@ -49,6 +57,10 @@ class Deployment:
     taskpool: ThreadPoolExecutor | None
     loop: asyncio.AbstractEventLoop | None
     connections: list[Connector]
+    errors: list[tuple[str, str, Exception]]
+    finished: set[tuple[str, str]]
+    stopping: threading.Event
+    tasks: set[asyncio.Task[None]]
     _upstream: str | None
 
     def __init__(
@@ -69,6 +81,8 @@ class Deployment:
     async def _deploy_component(
         self, key: tuple[str, str], info: dict[str, Any], todolist: dict[tuple[str, str], dict[str, Any]]
     ) -> None: ...
+    async def _deploy(self, todolist: dict[tuple[str, str], dict[str, Any]]) -> None: ...
+    def _deploy_on_host(self, host: Host, component: str) -> bool: ...
     def connect(self) -> None: ...
     def deploy(self) -> None: ...
     def disconnect(self) -> None: ...
