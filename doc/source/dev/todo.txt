@@ -4,8 +4,8 @@ How to Help
 batou is under active development, and contributions are more than welcome!
 
 #. Check for open issues or open a fresh issue to start a discussion around a bug.
-#. Fork `the repository <https://bitbucket.org/flyingcircus/batou>`_ on
-   Bitbucket and start making your changes to a new branch.
+#. Fork `the repository <https://github.com/flyingcircusio/batou>`_ on
+   GitHub and start making your changes to a new branch.
 #. Write a test which shows that the bug or feature works fine.
 #. Send a pull request and bug the maintainer until it gets merged and published. :)
    Make sure to add yourself to ``AUTHORS``.
@@ -46,7 +46,7 @@ Ideas
   without the hassle of potential namespace collisions.
 
 * More pre-defined, reusable components are welcome. Check the
-  `batou_ext <https://bitbucket.org/flyingcircus/batou_ext>`_ repository.
+  `batou_ext <https://github.com/flyingcircusio/batou_ext>`_ repository.
 
 * Supporting provisioning for platforms aside from Vagrant: e.g. Amazon,
   Flying Circus, ...

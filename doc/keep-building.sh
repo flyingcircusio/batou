@@ -1,8 +1,4 @@
-#!/bin/bash
-while true; do
-    x=$(find source -mmin 0.1)
-    if [[ "$x" != "" ]]; then
-        make html
-    fi
-    sleep 2;
-done
+#!/usr/bin/env bash
+# Live-reload docs build (replaces the old poll-and-rebuild loop):
+# rebuilds on every source change and refreshes the browser automatically.
+exec uv run --group docs sphinx-autobuild source build/html "$@"

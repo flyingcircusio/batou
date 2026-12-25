@@ -31,7 +31,7 @@ batou supports downloading files via HTTP(S) or FTP, for example:
     format ``algorithm:value``, where ``algorithm`` must be a function of the
     `hashlib`_ stdlib module.
 
-.. _`hashlib`: http://docs.python.org/2/library/hashlib.html
+.. _`hashlib`: https://docs.python.org/3/library/hashlib.html
 
 .. py:attribute:: target
 
@@ -64,6 +64,7 @@ Mercurial
     upstream revision of the branch whenever batou is run.
 
 .. py:attribute:: target
+   :no-index:
 
     Path to clone into (Default: workdir of parent component)
 
@@ -89,6 +90,7 @@ Git
     Clone a Git repository from the given URL.
 
 .. py:attribute:: target
+   :no-index:
 
     Path to clone into (Default: workdir of parent component)
 
@@ -116,9 +118,11 @@ Subversion
     Check out a Subversion repository from the given URL.
 
 .. py:attribute:: revision
+   :no-index:
 
     Which revision to check out (**required**)
 
 .. py:attribute:: target
+   :no-index:
 
     Path to clone into (Default: workdir of parent component)

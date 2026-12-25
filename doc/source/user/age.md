@@ -83,10 +83,10 @@ export BATOU_AGE_IDENTITY_PASSPHRASE="op://<vault>/<item>[/<section>]/<field>"
 
 You can find the secret reference url in the 1password 8 app, by right clicking on the
 arrow next to the password field and selecting "Copy Secret Reference". Follow the
-[1password documentation](https://developer.1password.com/docs/cli/secret-references/#step-1-copy-secret-references) for more information.
+[1password documentation](https://www.1password.dev/cli/secret-references/#step-1-get-secret-references) for more information.
 
 You need to set up the 1password cli to use the `op` command. See the
-[1password cli documentation](https://developer.1password.com/docs/cli/get-started/).
+[1password cli documentation](https://www.1password.dev/cli/get-started).
 
 If you do not set the `BATOU_AGE_IDENTITY_PASSPHRASE` environment variable, you will
 be prompted for the passphrase on every run of batou that uses age.

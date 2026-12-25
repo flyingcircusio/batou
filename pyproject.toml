@@ -70,8 +70,9 @@ test = [
 ]
 docs = [
   "furo",
-  "recommonmark",
-  "sphinx",
+  "myst-parser",
+  "sphinx>=8",
+  "sphinx-autobuild",
   "sphinx-copybutton",
 ]
 lint = [

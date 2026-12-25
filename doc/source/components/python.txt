@@ -30,7 +30,7 @@ installed already on the system. (virtualenv base installations are shared by
 all components for creating new virtualenvs, it is installed to
 ``work/.virtualenv``).
 
-.. _`virtualenv`: http://virtualenv.org/
+.. _`virtualenv`: https://virtualenv.pypa.io/en/latest/
 
 
 Installing packages
@@ -41,8 +41,8 @@ Python packages are installed from a package index such as `PyPI`_. batou uses
 
 Packages must be added to a virtual environment.
 
-.. _`PyPI`: https://pypi.python.org/
-.. _`pip`: http://www.pip-installer.org/
+.. _`PyPI`: https://pypi.org/
+.. _`pip`: https://pip.pypa.io/en/stable/
 
 .. code-block:: python
 
@@ -106,11 +106,13 @@ files makes it necessary. A typical usage example:
     Python version (**required**)
 
 .. py:attribute:: executable
+   :no-index:
 
     Full path to the python executable to create the virtualenv for (used
     instead of ``pythonX.Y``).
 
 .. py:attribute:: version
+   :no-index:
 
     Version of zc.buildout to install (**required**)
 

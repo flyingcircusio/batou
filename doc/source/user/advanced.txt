@@ -205,7 +205,7 @@ In a component you can access all data attributes via the host's `data` dictiona
     def configure(self):
         alias = self.host.data['alias']
 
-The ``data-`` prefix was chosen in resemblance of the `HTML standard <http://w3c.github.io/html/dom.html#dom-htmlelement-dataset>`_.
+The ``data-`` prefix was chosen in resemblance of the `HTML standard <https://html.spec.whatwg.org/multipage/dom.html#dom-dataset>`_.
 
 
 
@@ -335,7 +335,7 @@ Create an extension module
 Another option to share code between different component files is to create a
 custom extension module. This can either be a separate repository like
 `batou_ext <https://github.com/flyingcircusio/batou_ext>`_ or `batou_scm
-<https://github.com/gocept/batou_scm>`_ but for a light weight start it can be
+<https://github.com/flyingcircusio/batou_scm>`_ but for a light weight start it can be
 included in the deployment repository. Have a look at the ``setup.py`` and
 other files for inspiration.
 

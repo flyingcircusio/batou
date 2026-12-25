@@ -30,7 +30,6 @@
   and flagged a change that made buildout re-run, too.
 
 ## 2.8.0 (2026-11-16)
----------------------
 
 - Replace pkg_resources with importlib.
 
@@ -61,7 +60,6 @@
 
 
 ## 2.7.0 (2026-03-13)
----------------------
 
 - Drop python 3.7 support to allow for the use of newer features of python 3.8+.
 
@@ -80,13 +78,11 @@
 
 
 ## 2.6.2 (2025-10-27)
----------------------
 
 - Allow setting disk sizes for devhost VMs different from the default 25G FC-48241
 
 
 ## 2.6.1 (2025-08-18)
----------------------
 
 - Fix a bug where reading the password for age-encrypted secrets from 1pw was attempted even when the password was provided directly.
 
@@ -94,7 +90,6 @@
 
 
 ## 2.6.0 (2025-06-23)
------------------------
 
 - Improve showing why a line was shown in deployment log
     - When a component is eligible to update or takes too long to execute, the
@@ -114,13 +109,11 @@
 
 
 ## 2.6.0a3 (2025-03-05)
------------------------
 
 - Fix git bundle shipping: Due to a bug, the entire branch was shipped on every deployment. This also required a lot of memory (#490)
 
 
 ## 2.6.0a2 (2025-02-27)
------------------------
 
 - When using --local with --predict-only or --consistency-only, the provisioning step is now skipped. Previously, the provisioning step was always executed, even when using --predict-only or --consistency-only.
 
@@ -129,7 +122,6 @@
 
 
 ## 2.6.0a1 (2024-12-09)
----------------------
 
 - Adds a `--local` flag to `./batou deploy`, which can
   be used in tandem with `--consistency-only` or `--predict-only` to
@@ -138,7 +130,6 @@
 
 
 ## 2.5.2 (2024-11-20)
----------------------
 
 - Improve deployment performance when there are many components.
 
@@ -150,7 +141,6 @@
 
 
 ## 2.5.1 (2024-11-08)
----------------------
 
 - Add release process with changelog support using scriv
 
@@ -178,7 +168,6 @@
   to allow using release metadata URLs instead of `hydra_eval`
 
 ## 2.5.0 (2024-09-04)
------------------------
 
 - Fix unsatisfied resource message if a host-specific resource is not
   satisfied. (#463)
@@ -190,7 +179,6 @@
   to avoid collisions with user-applications.
 
 ## 2.5.0b3 (2024-08-05)
------------------------
 
 - batou migrate now writes .batou.json with a newline at the end as `pre-commit` hooks expect (usually).
 - Add support for python 3.12
@@ -199,7 +187,6 @@
 
 
 ## 2.5.0b2 (2024-05-15)
------------------------
 
 - Fix multiline strings in `age-diffable` encryption format.
 - Drop support for Python 3.6
@@ -208,7 +195,6 @@
 
 
 ## 2.5.0b1 (2024-04-19)
----------------------
 
 - Improve Jinja2 templating error messages, showing line number and
   error message. (#417)
@@ -221,7 +207,6 @@
   in the lockfile. (#445)
 
 ## 2.4.1 (2024-01-30)
----------------------
 
 - Deploying an environment without any hosts now gives a more
   helpful error message. (#414)
@@ -250,13 +235,11 @@
 - Clarify `ensure_path_nonexistent` behaviour and documentation on race conditions. (#429)
 
 ## 2.4 (2023-12-06)
-----------------------
 
 - No changes since 2.4rc2.
 
 
 ## 2.4rc2 (2023-11-29)
-----------------------
 
 - Fix bug where some rare exceptions (caused by DNS resolvers during provisioning)
   bubbled incorrectly and caused spurious deployment errors.
@@ -272,26 +255,22 @@
 
 
 ## 2.4rc1 (2023-09-12)
----------------------
 
 - Add support for provisioning development environments using the new
   Flying Circus ephemeral VM devhost feature.
 
 
 ## 2.4a4 (2023-07-25)
----------------------
 
 - Fix a small bug in `age` support
 
 
 ## 2.4a3 (2023-07-17)
----------------------
 
 - Correctly implement output parsing for age from brew
 
 
 ## 2.4a2 (2023-07-07)
----------------------
 
 - Expand age documentation
 - Allow newlines to separate secret file members
@@ -299,7 +278,6 @@
 
 
 ## 2.4a1 (2023-06-27)
-------------------
 
 - Add age support
 
