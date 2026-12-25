@@ -1,0 +1,46 @@
+AppEnv-based Python applications
+--------------------------------
+
+The ``AppEnv`` component manages a Python application environment the same
+way the ``appenv`` bootstrapper does for batou itself: it creates a
+virtualenv from a ``requirements.lock`` file, hashed against the lockfile
+contents, the Python version, and the appenv code -- and rebuilds it
+automatically whenever any of those change.
+
+Place a ``requirements.lock`` file next to your ``component.py`` and add:
+
+.. code-block:: python
+
+    from batou.component import Component
+    from batou.lib.appenv import AppEnv
+
+
+    class MyApplication(Component):
+
+        def configure(self):
+            self += AppEnv('3.12')
+            self += Program(...)  # e.g. run the app under supervisor
+
+The result is a light-weight "pseudo virtualenv" in the component's work
+directory: ``bin/``, ``lib/`` and ``pyvenv.cfg`` are symlinked into the real
+virtualenv under ``.appenv/<hash>/`` (with ``.appenv/current`` pointing at
+the active environment). Unused environments are cleaned up automatically.
+
+.. py:class:: batou.lib.appenv.AppEnv(python_version)
+
+    Set up the application environment.
+
+    .. py:attribute:: python_version
+
+        The Python version to create the virtualenv with (**required**).
+
+    .. py:attribute:: pip_version
+
+        Pin a specific pip version instead of always upgrading to the
+        newest one.
+
+.. note::
+
+    Update the application by regenerating ``requirements.lock`` (e.g. with
+    ``./appenv update-lockfile`` in a project that uses appenv) -- the
+    environment is rebuilt automatically on the next deployment.

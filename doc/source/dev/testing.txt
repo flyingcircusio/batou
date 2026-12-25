@@ -4,6 +4,12 @@ Testing
 Run the tests
 -------------
 
+Set up the batou development environment with uv:
+
+.. code-block:: console
+
+    $ uv sync
+
 The test suite runs via `tox <https://tox.wiki/en/latest/>`_ over all supported Python
 versions (3.10--3.14, see ``[tool.tox]`` in ``pyproject.toml``):
 
@@ -43,6 +49,9 @@ Example::
 
 Adding new migration steps
 --------------------------
+
+See :doc:`/user/migrate` for how the migration machinery is used from a
+deployment's perspective.
 
 * Migration steps are Python modules inside ``src/batou/migrate/migrations``.
 * The name of a new migration step must be an integer number (plus ``.py``

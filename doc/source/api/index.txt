@@ -1,0 +1,16 @@
+Python API reference
+====================
+
+Reference documentation for the interfaces you use when writing batou
+components: the ``Component`` class and its attributes, the environment
+configuration objects, templating, and utility helpers.
+
+.. toctree::
+   :maxdepth: 1
+   :hidden:
+
+   component
+   environment
+   templates
+   utilities
+   exceptions
