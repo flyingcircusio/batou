@@ -63,7 +63,7 @@ VirtualEnv and asks Supervisor to run it:
   class MyApp(Component):
 
     def configure(self):
-      venv = VirtualEnv('3.5')
+      venv = VirtualEnv('3.12')
       self += venv
       venv += Package('myapp')
       self += Program('myapp', command='bin/myapp')
@@ -75,8 +75,8 @@ Your model from step 1 is abstract: it does not mention the names of the
 servers you deploy to.
 
 By describing an environment you tell batou how your abstract model should
-actually be applied: on your local development machine, to a vagrant setup, or
-on servers on the network.
+actually be applied: on your local development machine, or on remote servers
+on the network.
 
 Here's an environment specification that sets up an application on multiple
 hosts and provides an override for the publicly visible address.
@@ -104,7 +104,7 @@ hosts and provides an override for the publicly visible address.
 Features
 --------
 
-* Run the same command to deploy locally, to Vagrant, or to remote clusters.
+* Run the same command to deploy locally or to remote clusters.
 * Use different versions of batou in different projects. batou automatically
   ensures everyone uses the correct version in each project and updates when
   needed.
@@ -115,7 +115,9 @@ Features
 * Store database passwords, SSH keys, SSL certificates or other secret data with on the-fly decryption. Manage access to secrets per environment and user.
 * Use Jinja2 templates to easily create dynamic configuration.
 * Dynamically connect services during deployments and track their dependencies.
-* Few run-time requirements on your servers: only Python 3 and SSH are needed.
+* Few run-time requirements on your servers: Python 3.10+ and SSH are needed,
+  plus rsync (or git/Mercurial, depending on the configured update method) for
+  transferring the deployment repository.
 * Use pre-defined components to manage files, python environments, supervisor, cronjobs, and more.
 * Writing your own components is easy and you can use additional Python
   package dependencies.
@@ -219,7 +221,7 @@ Presentations from conferences:
 * `EuroPython 2013 - batou (talk slides) <https://www.slideshare.net/slideshow/batou-multicomponenthostenvironment-deployment/23861672>`_
 * `PyConDE 2013 - batou (talk video, German) <https://pyvideo.org/video/2436/batou-multicomponenthostenvironment-depl/>`_
 
-.. |build-status| image:: https://img.shields.io/travis/flyingcircusio/batou
+.. |build-status| image:: https://github.com/flyingcircusio/batou/actions/workflows/main.yml/badge.svg
 
 .. |github-stars| image:: https://img.shields.io/github/stars/flyingcircusio/batou.svg?style=social&label=Star&maxAge=2592000
 

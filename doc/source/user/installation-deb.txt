@@ -6,10 +6,6 @@ installed using ``apt-get`` or ``aptitude``. ``apt-get`` is more specific to
 Ubuntu and its derivates, whereas ``aptitude`` is typically used on Debian. In
 our examples below, we will stick to ``apt-get``.
 
-.. note:: RPM-based environments are not native for any of the developers and
-    not tested systematically. Let us know if any of this information is
-    incorrect and we'll gladly update this.
-
 Python 3
 ~~~~~~~~
 
@@ -25,16 +21,9 @@ should therefore already be installed. If not, you can install it by executing:
 	development packages installed does not hurt and may help in situations
 	that require functionality that is not included in the base package.
 
-virtualenv
-~~~~~~~~~~
-
-virtualenv creates isolated environments for Python, where you can install and
-upgrade libraries isolated from the system libraries and other environments on
-the system. You can install virtualenv by executing:
-
-.. code-block:: bash
-
-	sudo apt-get install python3-virtualenv
+batou requires Python 3.10 or newer and manages its own isolated environment
+using Python's built-in ``venv`` module -- no separate ``virtualenv`` package
+is needed.
 
 Mercurial
 ~~~~~~~~~
