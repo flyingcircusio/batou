@@ -54,6 +54,7 @@ class Deployment:
     secret_data: set[str] | None
     timeout: int | None
     platform: str | None
+    show_sensitive_diffs: bool
     os_env: dict[str, str]
     environment: Environment | None
 
@@ -69,6 +70,7 @@ class Deployment:
         host_data: dict[str, dict[str, Any]],  # Any: host data heterogeneous
         timeout: int | None,
         platform: str | None,
+        show_sensitive_diffs: bool = ...,
         os_env: dict[str, str] | None = ...,
     ) -> None: ...
     def deploy(self, root: str, predict_only: bool) -> None: ...

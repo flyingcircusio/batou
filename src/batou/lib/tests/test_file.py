@@ -580,6 +580,76 @@ Not showing diff as it contains sensitive data.
     )
 
 
+def test_json_diff_not_when_content_matches_secrets(output, root):
+    p = JSONContent("target.json", data={"asdf": 1, "bsdf": 2})
+    root.component += p
+    root.environment.secret_data = {'"asdf":'}
+
+    with open(p.path, "w") as f:
+        assert f.write(json.dumps({"bsdf": 2}, sort_keys=True, indent=4))
+
+    p.deploy()
+
+    assert output.backend.output == Ellipsis(
+        """\
+🚀 localhost: MyComponent > JSONContent('work/mycomponent/target.json')
+Not showing diff as it contains sensitive data,
+see ...diff for the diff.
+"""
+    )
+
+
+def test_json_diff_sensitive_shown_with_show_sensitive_diffs(output, root):
+    root.environment.show_sensitive_diffs = True
+    p = JSONContent(
+        "target.json", data={"asdf": 1, "bsdf": 2}, sensitive_data=True
+    )
+    root.component += p
+
+    with open(p.path, "w") as f:
+        assert f.write(json.dumps({"bsdf": 2}, sort_keys=True, indent=4))
+
+    p.deploy()
+
+    assert output.backend.output == Ellipsis(
+        """\
+🚀 localhost: MyComponent > JSONContent('work/mycomponent/target.json')
+  target.json ---
+  target.json +++
+  target.json @@ -1,3 +1,4 @@
+  target.json  {
+  target.json +    "asdf": 1,
+  target.json      "bsdf": 2
+  target.json  }
+"""
+    )
+
+
+def test_json_diff_secrets_shown_with_show_sensitive_diffs(output, root):
+    root.environment.show_sensitive_diffs = True
+    p = JSONContent("target.json", data={"asdf": 1, "bsdf": 2})
+    root.component += p
+    root.environment.secret_data = {'"asdf":'}
+
+    with open(p.path, "w") as f:
+        assert f.write(json.dumps({"bsdf": 2}, sort_keys=True, indent=4))
+
+    p.deploy()
+
+    assert output.backend.output == Ellipsis(
+        """\
+🚀 localhost: MyComponent > JSONContent('work/mycomponent/target.json')
+  target.json ---
+  target.json +++
+  target.json @@ -1,3 +1,4 @@
+  target.json  {
+  target.json +    "asdf": 1,
+  target.json      "bsdf": 2
+  target.json  }
+"""
+    )
+
+
 def test_json_content_data_given_compact(root):
     p = JSONContent("target.json", data={"asdf": 1}, human_readable=False)
     root.component += p

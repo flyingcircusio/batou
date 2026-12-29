@@ -160,6 +160,7 @@ class Deployment(object):
         host_data,
         timeout,
         platform,
+        show_sensitive_diffs=False,
         os_env=None,
     ):
         self.env_name = env_name
@@ -172,6 +173,7 @@ class Deployment(object):
         self.secret_data = secret_data
         self.timeout = timeout
         self.platform = platform
+        self.show_sensitive_diffs = show_sensitive_diffs
         self.os_env = os_env
 
     def load(self):
@@ -180,7 +182,10 @@ class Deployment(object):
         if self.os_env:
             os.environ.update(self.os_env)
         self.environment = Environment(
-            self.env_name, self.timeout, self.platform
+            self.env_name,
+            self.timeout,
+            self.platform,
+            show_sensitive_diffs=self.show_sensitive_diffs,
         )
         self.environment.deployment = self
         self.environment.load()

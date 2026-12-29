@@ -97,6 +97,10 @@ Creates a file. The main parameter for File is the target path. A ``File`` insta
     batou consider the file's content as always or never sensitive,
     respectively. [Default: None]
 
+    Note that deploying with ``batou deploy --show-sensitive-diffs``
+    shows these diffs anyway, deliberately chosen by the person
+    running the deployment.
+
 .. py:class:: batou.lib.file.BinaryFile(path)
 
 Subclass of batou.lib.file.File. Creates a non-template binary file.

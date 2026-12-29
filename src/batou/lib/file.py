@@ -473,7 +473,7 @@ class ManagedContentBase(FileComponent):
         if not self.encoding:
             output.annotate("Not showing diff for binary data.", yellow=True)
             raise batou.UpdateNeeded()
-        elif self.sensitive_data:
+        elif self.sensitive_data and not self.environment.show_sensitive_diffs:
             output.annotate(
                 "Not showing diff as it contains sensitive data.", red=True
             )
@@ -485,7 +485,10 @@ class ManagedContentBase(FileComponent):
         wanted_lines = wanted_text.splitlines()
 
         contains_secrets = False
-        if self.sensitive_data is None:
+        if (
+            self.sensitive_data is None
+            and not self.environment.show_sensitive_diffs
+        ):
             words = set(
                 itertools.chain(
                     *(x.split() for x in current_lines),

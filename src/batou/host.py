@@ -248,6 +248,7 @@ class LocalHost(Host):
             env._host_data(),
             env.timeout,
             env.platform,
+            env.show_sensitive_diffs,
         )
 
     def disconnect(self):
@@ -371,6 +372,7 @@ class RemoteHost(Host):
             env._host_data(),
             env.timeout,
             env.platform,
+            env.show_sensitive_diffs,
             {
                 key: os.environ.get(key)
                 for key in REMOTE_OS_ENV_KEYS

@@ -33,6 +33,7 @@ batou deploy
 
   usage: batou deploy [-h] [-p PLATFORM] [-t TIMEOUT] [-D] [-c] [-P] [-L]
                       [-j JOBS] [-I IGNORE_HOSTS] [--provision-rebuild]
+                      [--show-sensitive-diffs]
                       environment
 
   positional arguments:
@@ -65,6 +66,10 @@ batou deploy
                           configuration file.
     --provision-rebuild   Rebuild provisioned resources from scratch. DANGER:
                           this is potentially destructive.
+    --show-sensitive-diffs
+                          Show diffs of files that contain sensitive data
+                          instead of masking them. DANGER: this may disclose
+                          secrets in your terminal and logs.
 
 batou migrate
 -------------

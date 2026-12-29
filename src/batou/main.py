@@ -107,6 +107,13 @@ def main(args=None):
         "DANGER: this is potentially destructive.",
     )
     p.add_argument(
+        "--show-sensitive-diffs",
+        action="store_true",
+        help="Show diffs of files that contain sensitive data instead of "
+        "masking them. DANGER: this may disclose secrets in your "
+        "terminal and logs.",
+    )
+    p.add_argument(
         "environment",
         help="Environment to deploy.",
         type=lambda x: x.replace(".cfg", ""),

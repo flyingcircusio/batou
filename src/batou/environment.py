@@ -140,6 +140,8 @@ class Environment(object):
 
     provision_rebuild = False
 
+    show_sensitive_diffs = False
+
     host_factory = Host
 
     ignore_hosts = set()
@@ -153,6 +155,7 @@ class Environment(object):
         ignore_hosts=set(),
         provision_rebuild=False,
         check_and_predict_local=False,
+        show_sensitive_diffs=False,
     ):
         self.name = name
         self.hosts = {}
@@ -165,6 +168,7 @@ class Environment(object):
         self.ignore_hosts = ignore_hosts
         self.provision_rebuild = provision_rebuild
         self.check_and_predict_local = check_and_predict_local
+        self.show_sensitive_diffs = show_sensitive_diffs
 
         self.hostname_mapping = {}
 

@@ -19,6 +19,7 @@ def main(
     jobs: int | None,
     ignore_hosts: set[str],
     provision_rebuild: bool,
+    show_sensitive_diffs: bool = ...,
 ) -> None: ...
 
 class Connector(threading.Thread):
@@ -63,6 +64,7 @@ class Deployment:
         predict_only: bool = ...,
         check_and_predict_local: bool = ...,
         provision_rebuild: bool = ...,
+        show_sensitive_diffs: bool = ...,
     ) -> None: ...
     def _connections(self) -> Iterator[Connector]: ...
     def _launch_components(self, todolist: dict[tuple[str, str], dict[str, Any]]) -> None: ...

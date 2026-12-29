@@ -48,6 +48,7 @@ class Environment:
     workdir_base: str
     secret_files: dict[str, str]
     provisioners: dict[str, Provisioner]
+    show_sensitive_diffs: bool
     service_user: str | None
     require_sudo: bool | None
     host_domain: str | None
@@ -91,6 +92,7 @@ class Environment:
         ignore_hosts: set[str] = ...,
         provision_rebuild: bool = ...,
         check_and_predict_local: bool = ...,
+        show_sensitive_diffs: bool = ...,
     ) -> None: ...
     def _ensure_environment_dir(self) -> None: ...
     def _environment_path(self, path: str = ...) -> str: ...

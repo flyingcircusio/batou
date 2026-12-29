@@ -116,6 +116,7 @@ class Deployment(object):
         predict_only=False,
         check_and_predict_local=False,
         provision_rebuild=False,
+        show_sensitive_diffs=False,
     ):
         self.environment = Environment(
             environment,
@@ -124,6 +125,7 @@ class Deployment(object):
             ignore_hosts=ignore_hosts,
             provision_rebuild=provision_rebuild,
             check_and_predict_local=check_and_predict_local,
+            show_sensitive_diffs=show_sensitive_diffs,
         )
         self.environment.deployment = self
 
@@ -389,6 +391,7 @@ def main(
     jobs,
     ignore_hosts,
     provision_rebuild,
+    show_sensitive_diffs=False,
 ):
     output.backend = TerminalBackend()
     output.line(self_id())
@@ -423,6 +426,7 @@ def main(
             predict_only,
             check_and_predict_local,
             provision_rebuild,
+            show_sensitive_diffs,
         )
         environment = deployment.environment
         try:
