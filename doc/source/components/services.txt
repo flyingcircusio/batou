@@ -4,12 +4,106 @@ Managing services
 Aside from using batou's general purpose functions for creating files and running commands we have a few ready-to-use abilities for higher level service management.
 
 
-Supervisor (TODO)
-~~~~~~~~~~~~~~~~~
+Supervisor
+~~~~~~~~~~
 
-Our built-in supervisor component allows you to run a supervisor process within your service user and has a simple API for declaring components that want to integrate with the supervisor config.
+The built-in supervisor component runs a `Supervisor <https://supervisord.org/>`_
+instance within your service user and provides a simple API for declaring
+components that should run as supervised programs. The supervisor itself is
+integrated into the system's startup automatically, depending on your platform.
 
-The supervisor itself will be integrated into the system's startup automatically, depending on your platform.
+Enable supervisor by adding it to your environment::
+
+    from batou.lib.supervisor import Supervisor
+
+::
+
+    [hosts]
+    localhost = myapp, supervisor
+
+Supervisor builds its environment with the ``Buildout`` component. The most
+important settings:
+
+``address``
+    The address supervisor listens on for ``supervisorctl``.
+    [Default: ``localhost:9001``]
+
+``python_version``
+    The Python version used for the supervisor virtualenv, e.g. ``3.12``.
+    [Default: ``3``; new in batou 2.8.0]
+
+``buildout_version``
+    Version of zc.buildout to install. [Default: ``5.1.1``]
+
+``setuptools_version`` / ``wheel_version`` / ``packaging_version``
+    Versions of the build dependencies pinned into the virtualenv.
+    [Defaults: ``68.0.0`` / ``0.40.0`` / ``24.0``]
+
+``enable``
+    Turn everything off without removing the configuration.
+    [Default: ``True``]
+
+``deployment_mode``
+    ``hot`` keeps programs running while other components update; ``cold``
+    stops programs before their dependencies update.
+    [Default: ``hot``]
+
+``logrotate``, ``nagios``
+    Turn on rotated logging / Nagios checks for supervisor itself.
+    [Defaults: ``False``]
+
+Registering programs
+++++++++++++++++++++
+
+Components register themselves as programs by adding a ``Program``
+sub-component::
+
+    from batou.component import Component, Attribute
+    from batou.lib.supervisor import Program
+
+    class MyApp(Component):
+
+        def configure(self):
+            self += Program('worker', command='bin/worker')
+
+The most important ``Program`` settings:
+
+``name``
+    The program name (first positional argument).
+
+``command``
+    The command to run (**required**). Relative commands are interpreted
+    relative to the component's work directory.
+
+``deployment``
+    Whether this program can keep running while it is being updated
+    (``hot``) or must be stopped before deploying it (``cold``).
+    [Default: ``hot``]
+
+``options``
+    Dictionary of additional supervisor ini options for the program's
+    ``[program:...]`` section. ``startsecs`` (default 5) and ``startretries``
+    (default 3) are set if missing.
+
+``priority``, ``directory``, ``args``, ``enable``
+    Passed through to the supervisor configuration.
+
+``dependencies``
+    Components that must not have changed for this program to keep running.
+    [Default: the program's parent component]
+
+When supervisor restarts a program it waits until the program reports
+``RUNNING`` (controlled via the ``startsecs`` option).
+
+Eventlisteners and events
++++++++++++++++++++++++++
+
+``Eventlistener`` registers a supervisor eventlistener program; pass the
+supervisor events to listen to via the ``events`` attribute.
+
+Components can also react to batou's own deployment events -- see the
+"Events" section in :doc:`/user/advanced` for stopping or notifying services
+around updates.
 
 
 SystemD

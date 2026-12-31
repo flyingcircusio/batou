@@ -29,19 +29,107 @@ Component
 
 .. autofunction:: batou.component.handle_event
 
-Attribute (TODO)
-----------------
+Attribute
+---------
 
 .. autoclass:: batou.component.Attribute
     :members:
     :member-order: bysource
 
-Host (TODO)
------------
+``Attribute`` declares an overridable, type-converted component attribute::
+
+    from batou.component import Component, Attribute
+
+    class MyApp(Component):
+
+        port = Attribute('int', 8080)
+        mode = Attribute('literal', default=0o750)
+
+The first argument is a conversion: a callable (e.g. ``int``, or a type like
+``Address``) or the name of a built-in conversion -- ``literal`` (parse the
+override as a Python literal) and ``list`` (split the override on commas).
+The second argument is the default value; alternatively pass it as
+``default=...``.
+
+Overrides from environment configurations, secrets files, and constructor
+arguments are strings that batou converts using this conversion. Two flags
+control the conversion:
+
+``expand=True``
+    Expand the override string as a Jinja2 template (see
+    :doc:`templates`) before converting it. This is what makes
+    ``Attribute(Address, '{{host.fqdn}}:8080')`` work. [Default: ``True``]
+
+``map=True``
+    Apply the environment's VFS mapping to the converted string value (see
+    the "VFS mapping" section in :doc:`/user/advanced`). [Default: ``False``]
+
+Host
+----
 
 .. autoclass:: batou.host.Host
+    :noindex:
 
-Environment (TODO)
-------------------
+The ``Host`` object represents a machine configured in the environment.
+The most commonly used attributes on ``self.host``:
+
+``name``
+    The host name as configured in the environment. With provisioning or a
+    ``hostmap.json`` mapping this resolves to the *actual* host name (the
+    property is managed by batou).
+
+``fqdn``
+    The fully qualified domain name: the host name with the environment's
+    ``host_domain`` appended, if set. This is what you will usually
+    reference in templates, e.g. ``{{host.fqdn}}``.
+
+``data``
+    Dictionary of host-specific data, set via ``data-<name> = value``
+    options in the host configuration (and via the same mechanism in
+    secrets files). See the "Host-specific data" section in
+    :doc:`/user/advanced`.
+
+``service_user``
+    The user batou deploys as on this host (from the host or environment
+    configuration).
+
+``platform``
+    The effective platform of this host (host setting or environment
+    default) -- drives the ``platform`` component decorator.
+
+``ignore``
+    Whether this host is currently ignored for deployments.
+
+``aliases``
+    Additional DNS aliases of the host (used by provisioning).
+
+Environment
+-----------
 
 .. autoclass:: batou.environment.Environment
+    :noindex:
+
+The ``Environment`` object represents the environment being deployed. The
+most commonly used attributes on ``self.environment``:
+
+``name``
+    The environment's name (the directory name below ``environments/``).
+
+``timeout``
+    The environment timeout in seconds (see the "Timeout" section in
+    :doc:`/user/advanced`).
+
+``connect_method`` / ``update_method``
+    How batou connects to hosts and updates the remote repository -- see
+    :doc:`/api/environment`.
+
+``target_directory``
+    Where the deployment repository lives on remote hosts.
+
+``secret_files``
+    Dictionary of the environment's additional secret files (see the
+    "Storing additional secrets as separate files" section in the
+    :doc:`/user/quickstart`).
+
+``resources``
+    The service discovery registry used by ``provide()`` and ``require()``.

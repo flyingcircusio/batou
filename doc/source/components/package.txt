@@ -1,0 +1,24 @@
+System packages
+---------------
+
+.. py:class:: batou.lib.package.DPKG(package)
+
+    Install a Debian/Ubuntu system package via ``dpkg``/``apt-get``.
+    ``verify()`` checks whether the package is registered as installed in
+    ``dpkg --get selections``; ``update()`` runs
+    ``apt-get -qy install <package>``.
+
+    .. note::
+
+        This component is **experimental** -- it exists to get basic
+        system-package automation started and is currently apt-only.
+
+Example::
+
+    from batou.component import Component
+    from batou.lib.package import DPKG
+
+    class Machine(Component):
+
+        def configure(self):
+            self += DPKG('jq')

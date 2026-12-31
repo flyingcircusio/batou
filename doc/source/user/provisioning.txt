@@ -1,0 +1,109 @@
+Provisioning
+============
+
+batou can create and rebuild the machines it deploys to -- this is called
+*provisioning*. Provisioning happens as part of every deployment: if your
+environment configures provisioners and a host is assigned one, batou makes
+sure the machine exists (and is reachable via SSH) before connecting to it.
+
+.. note::
+
+    Currently batou ships a provisioner for Flying Circus development
+    machines (``fc-nixos-dev-vm``). Additional provisioners can be provided
+    through the ``batou.provisioners`` entry point.
+
+Configuring a provisioner
+-------------------------
+
+Provisioners are configured in ``[provisioner:<name>]`` sections of the
+environment configuration. The ``method`` key selects the provisioner
+implementation::
+
+    [provisioner:dev]
+    method = my-provisioner
+    # provisioner-specific options, e.g. target host, resources, ...
+
+    [host:dev-vm-01]
+    components = tick
+    provisioner = dev
+
+Assign the provisioner to hosts with the ``provisioner`` host setting. Use
+``provisioner = none`` to explicitly disable provisioning for a host; if
+unset, a provisioner named ``default`` is used when configured. The
+remaining options of the section are provisioner-specific.
+
+The ``fc-nixos-dev-vm`` provisioner
++++++++++++++++++++++++++++++++++++
+
+Example configuration for a Flying Circus development VM:
+
+::
+
+    [provisioner:dev]
+    method = fc-nixos-dev-vm
+    host = my-dev-host
+    memory = 4G
+    cores = 4
+    release = https://hydra.flyingcircus.io/job/flyingcircus/nixpkgs/nixos-25.05-dev/latest/release.nix
+
+    [host:dev-vm-01]
+    components = tick
+    provisioner = dev
+
+Options of the ``fc-nixos-dev-vm`` provisioner:
+
+``host``
+    The Flying Circus development host that manages the VM (**required**).
+
+``memory``, ``cores``
+    Resources assigned to the VM.
+
+``disk_size``
+    Size of the VM's disk. If unset, the platform default applies
+    (25 GB).
+
+``release``
+    URL of a release description (JSON) providing the NixOS channel and
+    image URLs.
+
+``hydra-eval``
+    Alternative to ``release``: a Hydra evaluation ID to build the machine
+    from.
+
+``update_channel``
+    Whether to update the NixOS channel during provisioning.
+    [Default: ``True``]
+
+Provisioning also generates an SSH configuration file
+``ssh_config_<environment>`` in your project directory that lets you log
+in to the provisioned machine manually::
+
+    $ ssh -F ssh_config_myenvironment dev-vm-01
+
+Flying Circus dev VMs usually get their host names assigned dynamically:
+batou records the mapping from the names used in your environment
+configuration to the actual host names in
+``environments/<environment>/hostmap.json`` (see :doc:`/api/environment`)
+-- commit this file so other machines deploy to the same hosts. DNS
+aliases declared via the ``provision-aliases`` host setting are
+registered as ``<alias>.<hostname>.<devhost>`` and resolve to the VM's
+address during deployments (batou overrides name resolution accordingly);
+after provisioning batou summarizes the reachable URLs of the configured
+aliases.
+
+Rebuilding machines
+-------------------
+
+By default batou provisions *once* and then only updates the machine with
+your deployment. To destroy and recreate a machine from scratch, run the
+deployment with ``--provision-rebuild``:
+
+.. code-block:: console
+
+    $ ./batou deploy --provision-rebuild myenvironment
+
+.. caution::
+
+    Rebuilding **destroys** the machine and all data on it before the
+    deployment runs again. Only use this for stateless development
+    machines.
