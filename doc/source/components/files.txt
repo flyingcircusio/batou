@@ -123,7 +123,7 @@ Directories
     target path (passed to rsync as ``--exclude`` argument, see the `rsync
     documentation`_ for details).
 
-.. _`rsync documentation`: https://www.samba.org/ftp/rsync/rsync.html
+.. _`rsync documentation`: https://download.samba.org/pub/rsync/rsync.1.html
 
 
 .. py:class:: Symlink(target, source)
