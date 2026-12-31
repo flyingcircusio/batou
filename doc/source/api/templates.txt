@@ -69,6 +69,49 @@ Template options on ``File``
     A dictionary with additional names made available in the template
     context. [Default: ``None``]
 
+    The dictionary is exposed as a single name ``args`` in the template.
+    Use it for data that does not belong on the component itself, e.g.
+    values collected from other components::
+
+        class MyApp(Component):
+
+            def configure(self):
+                self += File('admins.conf', content="""\
+        @@ for name in args.admins
+        admin = {{name}}
+        @@ endfor
+        """, template_args={'admins': ['alice', 'bob']})
+
+    This renders::
+
+        admin = alice
+        admin = bob
+
+    Note the difference to ``Component.expand()`` (see `Inline
+    templating`_): keyword arguments passed there become top-level names,
+    while ``template_args`` always end up below ``args``.
+
+    .. note::
+
+        Jinja2 keeps the whitespace of the template source. The example
+        therefore writes the template lines at the left margin -- with
+        the lines indented like the surrounding Python code, the rendered
+        file would contain that indentation too. To indent the template
+        naturally with the surrounding code, wrap it in
+        `dedent <https://docs.python.org/3/library/textwrap.html#textwrap.dedent>`_
+        from the standard library::
+
+            from textwrap import dedent
+
+            self += File('admins.conf', content=dedent("""\
+                @@ for name in args.admins
+                admin = {{name}}
+                @@ endfor
+                """), template_args={'admins': ['alice', 'bob']})
+
+        For larger templates use a template file (``source``) to avoid
+        this entirely.
+
 ``encoding``
     The encoding of the source and target file. [Default: ``utf-8``]
 
